@@ -1,0 +1,17 @@
+{
+  "name": "agent-store-india",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present run build",
+    "test": "node --test tests/run-cycle.test.mjs && pnpm -r --if-present run test && node db/tests/run-postgres.mjs",
+    "typecheck": "pnpm -r --if-present run typecheck"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
