@@ -1,0 +1,514 @@
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'AGENTS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'DECISIONS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'db/tests/001_initial.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'db/tests/run-postgres.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'packages/shared/src/rest-v1.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'packages/shared/test/contracts.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'pnpm-lock.yaml', LF will be replaced by CRLF the next time Git touches it
+diff --git a/.gitignore b/.gitignore
+index 13a3c4f..35b242b 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -20,4 +20,3 @@ Desktop.ini
+ .codex/eval-report.json
+ .codex/cycle.lock
+ .codex/.eval-*.tmp
+-.codex/evidence/
+diff --git a/AGENTS.md b/AGENTS.md
+index 1ba60d2..93bd560 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -4,7 +4,7 @@ Build the first-party GST invoice pilot for Indian AP and ERP teams. The executa
+ 
+ ## Development on Windows
+ 
+-Use Git 2.54, Node 24.15.x, pnpm 9.15.4 and Python 3.13 for the invoice worker. Run in PowerShell from the repository root. Install once per lockfile change, then run all three gates.
++Use Git 2.54, Node 24.15.x, pnpm 9.15.4 and Python 3.13 for the invoice worker. Run in PowerShell from the repository root. Install once per lockfile change in the checkout that runs the gates. If the Coder adds workspace dependencies during a cycle, complete the frozen install before handing off to the Evaluator.
+ 
+ ```powershell
+ pnpm install --frozen-lockfile
+@@ -35,7 +35,7 @@ Use `apps/api` for Hono REST and Streamable HTTP MCP, `apps/web` for the Next.js
+ - Domestic owner-only hosted UPI purchase. The pilot assumption is 10,000 paise first-party entitlement plus 1,800 GST, 11,800 gross. Unused credit is a liability. Recognise service revenue on tool capture. Forbid transfers, withdrawals, third-party redemption, auto-recharge and pilot expiry. Verify the signed raw webhook and authoritative PA capture against merchant, environment, order, owner, INR and amount. Issue one funded lot per order. Refund only to the original source. Never fund from a browser callback.
+ - Live collection requires PA acceptance of the actual principal-supplier flow and CA/counsel review of classification, place/time of supply, documents, tax, refunds and retention. Marketplace tax assumptions in the decision log are for future review.
+ - Record each tenant's AP purpose, lawful ground, rights to the files and agency/end-client authority. Agree fiduciary/processor roles, DPA, providers, regions, security, grievance and rights handling. Account/billing/security have their own purposes. Restrict production access to approved paths, including the receiving host. Keep fixtures fabricated or separately authorised and redacted. Forbid training on production payloads.
+-- Seal private uploads. Expire unbound inputs in 15 minutes. Purge terminal inputs/intermediates within 15 minutes and sweep hourly. Encrypted results last up to 24 hours with earlier authorised deletion. Backups age out within 30 days. Apply tombstones before a restore serves data. Keep purpose-specific statutory records and agreed holds separately with audited access and dated deletion. Suppress payloads, URLs with queries, GSTINs, prompts, tokens and bank data in logs.
++- Seal upload bytes in private, unversioned transient storage excluded from snapshots and backups. Keep the opaque object binding in PostgreSQL. Expire unbound inputs in 15 minutes. Purge terminal inputs/intermediates within 15 minutes and sweep hourly. Encrypted results last up to 24 hours with earlier authorised deletion. Backups age out within 30 days. Apply tombstones before a restore serves data. Keep purpose-specific statutory records and agreed holds separately with audited access and dated deletion. Suppress payloads, URLs with queries, GSTINs, prompts, tokens and bank data in logs.
+ - India-region data and security logs are a pilot choice. Counsel confirms phased DPDP duties and any transfer/sector rules at launch. Maintain applicable CERT-In logs for 180 days and exercise six-hour reporting for covered incidents. Escalate to the fiduciary immediately and rehearse forthcoming DPDP notices and the 72-hour detailed Board report.
+ 
+ ## Three-agent cycle
+diff --git a/DECISIONS.md b/DECISIONS.md
+index 222d93f..135e542 100644
+--- a/DECISIONS.md
++++ b/DECISIONS.md
+@@ -129,3 +129,7 @@ Apply S to Phase 1, retain compatible E decisions for platform functions, and us
+ | H07 · accepted 14 Dec 2026, database verification pending | Supersedes H06’s implementation status. The root test now invokes the PostgreSQL runner and propagates setup errors. Iteration 2 stopped at missing `initdb` before any migration ran. Supply `initdb`, `pg_ctl` and `psql` through `PATH` or `POSTGRES_BIN` in the shell that starts the cycle. To verify C01 tenant reads, exercise own-account and cross-account receipt and result queries as a non-owner subject to row-level security. The bootstrap superuser bypasses those policies. | H06, C01, [PostgreSQL test runner](db/tests/run-postgres.mjs), [Milestone 1 Evaluator report, iteration 2](.codex/evidence/20261214-060117-b627b66d/iter-2/eval-report.json) |
+ | H08 · accepted 14 Dec 2026, implementation and verification pending | Extends H07’s database checks. Supersedes no prior entry. Check both directions of the v1 contract. REST and MCP must accept bare hyphenated UUIDs and reject the `urn:uuid:` prefix for idempotency keys, upload IDs and run lookups. PostgreSQL must enforce the receipt schemas’ unique reason codes. Iteration 3 found that Ajv admitted prefixed identifiers PostgreSQL could not read and that SQL allowed duplicate codes both receipt validators rejected. | A03, A06, C03, C07, [Milestone 1 Evaluator report, iteration 3](.codex/evidence/20261214-060117-b627b66d/iter-3/eval-report.json) |
+ | H09 · Milestone 1 complete, 14 Dec 2026 | Supersedes the pending statuses in H07 and H08. The harness applied `db/migrations/001_initial.sql` to a fresh PostgreSQL database. SQL assertions verified that an open run retains its original upload, purchase funding creates one lot and one balanced journal move atomically even on replay, and a non-owner can read only its tenant’s receipts and results. PostgreSQL rejects duplicate receipt reason codes. The shared v1 contract tests verify bare hyphenated UUIDs for idempotency keys, upload IDs and run lookups across REST and MCP, reject the `urn:uuid:` prefix and validate a stored receipt on both transports. All three root gates exited 0. | S §§5–6, H07–H08, [iteration 2 gate results](.codex/evidence/20261214-125245-9445cffc/iter-2/checks.json), [passing Evaluator report](.codex/evidence/20261214-125245-9445cffc/iter-2/eval-report.json) |
++| H10 · accepted 14 Dec 2026, Milestone 2 verification pending | Extends H02 and G04. Supersedes no prior decision. Install changed workspace dependencies in the verification checkout before review. Missing API dependency links stopped compilation before the integration suite ran. Exercise the shipped coordinator with a fabricated upload through dispatch, verification and receipt retrieval. Keep live invoice admission gated on an approved verifier. Verify that a locked account permits other tenants’ overdue holds to settle. For D03, exercise transient input purge and restore, and check result expiry on both transports before the normal sweep deletes ciphertext. Replay must retain the original run and charge. | S §§5–6, 8–9, D03, [Milestone 2 Evaluator report, iteration 1](.codex/evidence/20261214-132436-d20f9060/iter-1/eval-report.json) |
++| H11 · accepted 15 Dec 2026, Milestone 2 verification pending | Supersedes H10’s compilation status. Build and typecheck passed. PostgreSQL started, but tenant setup stopped the API tests before the acceptance assertions ran. Validate the actual usage response for a key with only `usage:read` against the published usage schema, with invoice results omitted. Tie capture evidence to physical pages in the uploaded fixture. With five pages authorised, a verified three-page PDF must capture 750 paise and release 500. A three-page claim against a one-page PDF must release all 1,250 paise. | S §§2, 5–6, G04, H10, [15 Dec Evaluator report](.codex/evidence/20261215-021631-d68c4f20/iter-1/eval-report.json) |
++| H12 · accepted 15 Dec 2026, Milestone 2 verification pending | Supersedes H11’s tenant-setup blocker. Build and typecheck passed. The API test reached upload purge, where a deferred run check raised `P0002` before the standalone SQL assertions ran. Keep each tenant’s purge updates in that account’s transaction through commit. Verify both deletion receipts through `Coordinator.sweepOnce()` with due bound uploads from two tenants. Record deletion only after the owning store confirms removal or absence. Test that deletion stays pending across a storage generation change while the old file exists. For usage reads, select authorised rows under the account and key locks, then decrypt and validate receipts after commit so a usage page cannot hold up settlement during parsing. | S §§4–6, 8, D03, G04, H11, [iteration 2 Evaluator report](.codex/evidence/20261215-021631-d68c4f20/iter-2/eval-report.json) |
++| H13 · accepted 15 Dec 2026, Milestone 2 incomplete | Supersedes H12’s purge test blocker. Build, PostgreSQL-backed tests and typecheck passed. The Evaluator held one upload deletion open and observed only one overdue-hold scan in 10.5 seconds. Schedule hold settlement every five seconds independently of content cleanup. Before closing Milestone 2, exercise the running timer with deletion pending for one tenant and verify the next tick releases another tenant’s newly overdue hold. | S §§5, 9, G04, H12, [iteration 3 Evaluator report](.codex/evidence/20261215-021631-d68c4f20/iter-3/eval-report.json) |
+diff --git a/db/tests/001_initial.sql b/db/tests/001_initial.sql
+index 6d63fec..6f8f88e 100644
+--- a/db/tests/001_initial.sql
++++ b/db/tests/001_initial.sql
+@@ -51,9 +51,7 @@ BEGIN
+ 
+     INSERT INTO tool_versions (tool_id, version, description, unit, unit_price_paise, max_units,
+                                billing_rule, input_schema, output_schema, limits, pipeline_version)
+-      VALUES ('in.gst_invoice.extract', 1, 'Fabricated version', 'physical_page', 250, 5,
+-              'accepted_document', '{}', '{}', '{}', 'fixture-v1'),
+-             ('in.web.clean_read', 1, 'Fabricated web version', 'document', 100, 1,
++      VALUES ('in.web.clean_read', 1, 'Fabricated web version', 'document', 100, 1,
+               'accepted_document', '{}', '{}', '{}', 'fixture-v1');
+     UPDATE tool_versions SET admission_enabled = true WHERE version = 1;
+ 
+diff --git a/db/tests/run-postgres.mjs b/db/tests/run-postgres.mjs
+index 194113f..bd444ce 100644
+--- a/db/tests/run-postgres.mjs
++++ b/db/tests/run-postgres.mjs
+@@ -16,6 +16,7 @@ const database = "agent_store_test";
+ const dbRoot = fileURLToPath(new URL("../", import.meta.url));
+ const bin = process.env.POSTGRES_BIN && resolve(process.env.POSTGRES_BIN);
+ const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^PG/i.test(key)));
++const apiTests = process.argv[2] === "--api";
+ 
+ function run(program, args, password, captureOutput = false) {
+   const executable = bin ? join(bin, program + (process.platform === "win32" ? ".exe" : "")) : program;
+@@ -76,7 +77,7 @@ try {
+ 
+   const psql = ["-X", "-w", "-v", "ON_ERROR_STOP=1", "-h", host, "-p", String(port), "-U", user];
+   run("psql", [...psql, "-d", "postgres", "-c", `CREATE DATABASE ${database}`], password);
+-  for (const folder of ["migrations", "tests"]) {
++  for (const folder of apiTests ? ["migrations"] : ["migrations", "tests"]) {
+     const directory = join(dbRoot, folder);
+     const files = readdirSync(directory).filter(file => file.endsWith(".sql")).sort();
+     if (files.length === 0) throw new Error(`No SQL files found in ${directory}`);
+@@ -87,10 +88,19 @@ try {
+       if (wireFixture) verifyWireFixture(output);
+     }
+   }
+-  console.log("PostgreSQL v1 terminal outcome compatibility");
+-  const outcomes = run("psql", [...psql, "-d", database, "-At", "-c",
+-    "SELECT to_json(enum_range(NULL::run_outcome_v1))"], password, true);
+-  assert.deepEqual(JSON.parse(outcomes).sort(), ["accepted", "timed_out", ...FAILURE_OUTCOMES].sort());
++  if (apiTests) {
++    const result = spawnSync(process.execPath, ["--test", join(dbRoot, "../apps/api/test/integration.test.mjs")], {
++      stdio: "inherit",
++      env: { ...env, PGHOST: host, PGPORT: String(port), PGUSER: user, PGDATABASE: database, PGPASSWORD: password },
++    });
++    if (result.error) throw result.error;
++    assert.equal(result.status, 0, "API integration tests failed");
++  } else {
++    console.log("PostgreSQL v1 terminal outcome compatibility");
++    const outcomes = run("psql", [...psql, "-d", database, "-At", "-c",
++      "SELECT to_json(enum_range(NULL::run_outcome_v1))"], password, true);
++    assert.deepEqual(JSON.parse(outcomes).sort(), ["accepted", "timed_out", ...FAILURE_OUTCOMES].sort());
++  }
+ } catch (error) {
+   console.error(error.message);
+   try { console.error(readFileSync(log, "utf8")); } catch (logError) {
+diff --git a/packages/shared/src/rest-v1.ts b/packages/shared/src/rest-v1.ts
+index 7cb8c9f..8a9095f 100644
+--- a/packages/shared/src/rest-v1.ts
++++ b/packages/shared/src/rest-v1.ts
+@@ -116,7 +116,9 @@ export interface ToolListingV1 {
+   };
+ }
+ export interface UploadReceiptV1 { upload_id: string; bytes: number; expires_at: string }
+-export interface UsagePageV1 { receipts: RunReceiptV1[]; next_cursor: string | null }
++export type UsageReceiptV1 = RunReceiptV1 |
++  Omit<AcceptedReceiptV1, "result" | "result_expires_at" | "result_expired">;
++export interface UsagePageV1 { receipts: UsageReceiptV1[]; next_cursor: string | null }
+ export interface ApiErrorV1 {
+   error: { code: string; message: string; retryable: boolean };
+   request_id: string;
+@@ -193,6 +195,8 @@ const receiptAmounts = {
+ };
+ const terminalAmounts = { ...receiptAmounts, reserved_paise: literal(0) };
+ const accepted = { ...terminalAmounts, state: literal("succeeded"), outcome: literal("accepted"), charged_paise: positivePaiseSchema };
++const acceptedInvoice = { ...accepted, tool_id: literal(GST_INVOICE_TOOL_ID), billed_units: invoicePageSchema };
++const acceptedWebRead = { ...accepted, tool_id: literal(WEB_READ_TOOL_ID), billed_units: literal(1) };
+ const failed = {
+   ...terminalAmounts,
+   billed_units: literal(0),
+@@ -222,12 +226,8 @@ export const runReceiptShapeV1 = {
+       released_paise: literal(0),
+       poll_after_ms: versionSchema,
+     }),
+-    ...acceptedResultShapes({
+-      ...accepted, tool_id: literal(GST_INVOICE_TOOL_ID), billed_units: invoicePageSchema,
+-    }, invoiceResultShape),
+-    ...acceptedResultShapes({
+-      ...accepted, tool_id: literal(WEB_READ_TOOL_ID), billed_units: literal(1),
+-    }, webReadResultShape),
++    ...acceptedResultShapes(acceptedInvoice, invoiceResultShape),
++    ...acceptedResultShapes(acceptedWebRead, webReadResultShape),
+     closedObject({ ...failed, state: literal("failed"), outcome: { enum: FAILURE_OUTCOMES } }),
+     closedObject({ ...failed, state: literal("expired"), outcome: literal("timed_out") }),
+   ],
+@@ -284,7 +284,9 @@ export const restSchemasV1 = {
+   balance: versioned("rest-balance", balanceShapeV1),
+   usageQuery: versioned("rest-usage-query", closedObject({ cursor }, [])),
+   usage: versioned("rest-usage", closedObject({
+-    receipts: { type: "array", maxItems: 50, items: runReceiptShapeV1 },
++    receipts: { type: "array", maxItems: 50, items: {
++      oneOf: [...runReceiptShapeV1.oneOf, closedObject(acceptedInvoice), closedObject(acceptedWebRead)],
++    } },
+     next_cursor: nullable(cursor),
+   })),
+   createOrder: versioned("rest-create-order", closedObject({ pack: orderPack })),
+diff --git a/packages/shared/test/contracts.test.mjs b/packages/shared/test/contracts.test.mjs
+index abd98a7..265cb3e 100644
+--- a/packages/shared/test/contracts.test.mjs
++++ b/packages/shared/test/contracts.test.mjs
+@@ -176,7 +176,14 @@ test("receipt union preserves held amounts through success, expiry and redaction
+     assert.equal(mcpOutput(receipt), true);
+     assert.equal(validators.receipt(receipt), true);
+     assert.equal(validateRunReceiptV1(receipt), true);
++    assert.equal(validators.usage({ receipts: [receipt], next_cursor: null }), true);
+   }
++  const { result, result_expires_at, ...metadata } = accepted;
++  assert.equal(validators.usage({ receipts: [metadata], next_cursor: null }), true);
++  assert.equal(validators.usage({ receipts: [{ ...metadata, result }], next_cursor: null }), false);
++  assert.equal(validators.usage({ receipts: [{ ...metadata, result_expires_at }], next_cursor: null }), false);
++  assert.equal(validators.receipt(metadata), false);
++  assert.equal(mcpOutput(metadata), false);
+   for (const receipt of [
+     { ...activeReceipt, reserved_paise: 1000 },
+     { ...activeReceipt, charged_paise: 1 },
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 6e4f2de..a07e8b7 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -12,6 +12,34 @@ importers:
+         specifier: 5.9.3
+         version: 5.9.3
+ 
++  apps/api:
++    dependencies:
++      '@agent-store/shared':
++        specifier: workspace:*
++        version: link:../../packages/shared
++      '@hono/node-server':
++        specifier: 2.1.9
++        version: 2.1.9(hono@4.13.19)
++      '@modelcontextprotocol/server':
++        specifier: 2.4.0
++        version: 2.4.0
++      hono:
++        specifier: 4.13.19
++        version: 4.13.19
++      pg:
++        specifier: 8.16.3
++        version: 8.16.3
++    devDependencies:
++      '@modelcontextprotocol/client':
++        specifier: 2.4.0
++        version: 2.4.0
++      '@types/node':
++        specifier: 24.13.3
++        version: 24.13.3
++      '@types/pg':
++        specifier: 8.15.6
++        version: 8.15.6
++
+   packages/shared:
+     dependencies:
+       ajv:
+@@ -27,9 +55,30 @@ importers:
+ 
+ packages:
+ 
++  '@hono/node-server@2.1.9':
++    resolution: {integrity: sha512-Sk4NQd3GFY0WZWCzndwFMPwJhtD0y9qjsQ+pjID0/03nK9pxyBCUoUHCho8QYBLBVhi0ssL8UkNPHqbgSOFPIQ==}
++    engines: {node: '>=20'}
++    peerDependencies:
++      hono: ^4 || ^5.0.0-0
++
++  '@modelcontextprotocol/client@2.4.0':
++    resolution: {integrity: sha512-LgrD2OphHuG12vfKFKz6SOnq7bKHQmhGJIAYdD+MZBn2npHEyry6uD8zvktodtl5CQM85MO0anUyD9JwmUmxww==}
++    engines: {node: '>=20'}
++
++  '@modelcontextprotocol/core@2.4.0':
++    resolution: {integrity: sha512-z8QBKqdfXLPzkLQuG4xp8hrVEMm1PZ1IgxMN2sMbJiFiAKOWXnAzogXn2W4aqIBlP1ea6U5yiqVquvUNM1Cj6Q==}
++    engines: {node: '>=20'}
++
++  '@modelcontextprotocol/server@2.4.0':
++    resolution: {integrity: sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q==}
++    engines: {node: '>=20'}
++
+   '@types/node@24.13.3':
+     resolution: {integrity: sha512-Dh8vAsV36ig5wa9OX4pXvMc9D3Veibfw2wix0CUwYODLD8nkj9UsLjASr49nPg+2eKzxhBV+v7L8pXvT4e639Q==}
+ 
++  '@types/pg@8.15.6':
++    resolution: {integrity: sha512-NoaMtzhxOrubeL/7UZuNTrejB4MPAJ0RpxZqXQf2qXuVlTPuG6Y8p4u9dKRaue4yjmC7ZhzVO2/Yyyn25znrPQ==}
++
+   ajv-formats@3.0.1:
+     resolution: {integrity: sha512-8iUql50EUR+uUcdRQ3HDqa6EVyo3docL8g5WJ3FNcWmu62IbkGUue/pEyLBW8VGKKucTPgqeks4fIU1DA4yowQ==}
+     peerDependencies:
+@@ -41,19 +90,111 @@ packages:
+   ajv@8.20.0:
+     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
+ 
++  cross-spawn@7.0.6:
++    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
++    engines: {node: '>= 8'}
++
++  eventsource-parser@3.1.1:
++    resolution: {integrity: sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==}
++    engines: {node: '>=18.0.0'}
++
++  eventsource@3.0.7:
++    resolution: {integrity: sha512-CRT1WTyuQoD771GW56XEZFQ/ZoSfWid1alKGDYMmkt2yl8UXrVR4pspqWNEcqKvVIzg6PAltWjxcSSPrboA4iA==}
++    engines: {node: '>=18.0.0'}
++
+   fast-deep-equal@3.1.3:
+     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
+ 
+   fast-uri@3.1.2:
+     resolution: {integrity: sha512-rVjf7ArG3LTk+FS6Yw81V1DLuZl1bRbNrev6Tmd/9RaroeeRRJhAt7jg/6YFxbvAQXUCavSoZhPPj6oOx+5KjQ==}
+ 
++  hono@4.13.19:
++    resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
++    engines: {node: '>=16.9.0'}
++
++  isexe@2.0.0:
++    resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
++
++  jose@6.2.12:
++    resolution: {integrity: sha512-9NiFmJEex0sy2Dk58j2UGBSHgUs2ypF9eZSu4L6vjOX3Dp96Sw1F3uL+H+D1sx02jZZdzUT0HgvCy59CuvXcWw==}
++
+   json-schema-traverse@1.0.0:
+     resolution: {integrity: sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==}
+ 
++  path-key@3.1.1:
++    resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
++    engines: {node: '>=8'}
++
++  pg-cloudflare@1.4.0:
++    resolution: {integrity: sha512-Vo7z/6rrQYxpNRylp4Tlob2elzbh+N/MOQbxFVWCxS7oEx6jF53GTJFxK2WWpKuBRkmiin4Mt+xofFDjx09R0A==}
++
++  pg-connection-string@2.14.0:
++    resolution: {integrity: sha512-XwWDGcLRGCXAR8F/AM5bG7Q+A3Wm2s6QeEjlOKZLlH3UYcguiqCWKyWXVag5TLTIjR7oOJUY8kcADaZgWPyLeg==}
++
++  pg-int8@1.0.1:
++    resolution: {integrity: sha512-WCtabS6t3c8SkpDBUlb1kjOs7l66xsGdKpIPZsg4wR+B3+u9UAum2odSsF9tnvxg80h4ZxLWMy4pRjOsFIqQpw==}
++    engines: {node: '>=4.0.0'}
++
++  pg-pool@3.14.0:
++    resolution: {integrity: sha512-gKtPkFdQPU3DksooVLi9LsjZxrsBUZIpa+7aVx+LV5pNh0KzP4Zleud2po+ConrxbuXGBJ6Hfer6hdgpIBpBaw==}
++    peerDependencies:
++      pg: '>=8.0'
++
++  pg-protocol@1.16.0:
++    resolution: {integrity: sha512-sILXutLVjCLjcDuOmvhX5e2Z4cS5qG/6Bu3VkpFwdf/633ElGLpEh9bgmuI5I4sqKqkifQiGyiCcx1HdtrK7tg==}
++
++  pg-types@2.2.0:
++    resolution: {integrity: sha512-qTAAlrEsl8s4OiEQY69wDvcMIdQN6wdz5ojQiOy6YRMuynxenON0O5oCpJI6lshc6scgAY8qvJ2On/p+CXY0GA==}
++    engines: {node: '>=4'}
++
++  pg@8.16.3:
++    resolution: {integrity: sha512-enxc1h0jA/aq5oSDMvqyW3q89ra6XIIDZgCX9vkMrnz5DFTw/Ny3Li2lFQ+pt3L6MCgm/5o2o8HW9hiJji+xvw==}
++    engines: {node: '>= 16.0.0'}
++    peerDependencies:
++      pg-native: '>=3.0.1'
++    peerDependenciesMeta:
++      pg-native:
++        optional: true
++
++  pgpass@1.0.5:
++    resolution: {integrity: sha512-FdW9r/jQZhSeohs1Z3sI1yxFQNFvMcnmfuj4WBMUTxOrAyLMaTcE1aAMBiTlbMNaXvBCQuVi0R7hd8udDSP7ug==}
++
++  pkce-challenge@5.0.1:
++    resolution: {integrity: sha512-wQ0b/W4Fr01qtpHlqSqspcj3EhBvimsdh0KlHhH8HRZnMsEa0ea2fTULOXOS9ccQr3om+GcGRk4e+isrZWV8qQ==}
++    engines: {node: '>=16.20.0'}
++
++  postgres-array@2.0.0:
++    resolution: {integrity: sha512-VpZrUqU5A69eQyW2c5CA1jtLecCsN2U/bD6VilrFDWq5+5UIEVO7nazS3TEcHf1zuPYO/sqGvUvW62g86RXZuA==}
++    engines: {node: '>=4'}
++
++  postgres-bytea@1.0.1:
++    resolution: {integrity: sha512-5+5HqXnsZPE65IJZSMkZtURARZelel2oXUEO8rH83VS/hxH5vv1uHquPg5wZs8yMAfdv971IU+kcPUczi7NVBQ==}
++    engines: {node: '>=0.10.0'}
++
++  postgres-date@1.0.7:
++    resolution: {integrity: sha512-suDmjLVQg78nMK2UZ454hAG+OAW+HQPZ6n++TNDUX+L0+uUlLywnoxJKDou51Zm+zTCjrCl0Nq6J9C5hP9vK/Q==}
++    engines: {node: '>=0.10.0'}
++
++  postgres-interval@1.2.0:
++    resolution: {integrity: sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==}
++    engines: {node: '>=0.10.0'}
++
+   require-from-string@2.0.2:
+     resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
+     engines: {node: '>=0.10.0'}
+ 
++  shebang-command@2.0.0:
++    resolution: {integrity: sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==}
++    engines: {node: '>=8'}
++
++  shebang-regex@3.0.0:
++    resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
++    engines: {node: '>=8'}
++
++  split2@4.2.0:
++    resolution: {integrity: sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==}
++    engines: {node: '>= 10.x'}
++
+   typescript@5.9.3:
+     resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+     engines: {node: '>=14.17'}
+@@ -62,12 +203,53 @@ packages:
+   undici-types@7.18.2:
+     resolution: {integrity: sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w==}
+ 
++  which@2.0.2:
++    resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
++    engines: {node: '>= 8'}
++    hasBin: true
++
++  xtend@4.0.2:
++    resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==}
++    engines: {node: '>=0.4'}
++
++  zod@4.6.5:
++    resolution: {integrity: sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q==}
++
+ snapshots:
+ 
++  '@hono/node-server@2.1.9(hono@4.13.19)':
++    dependencies:
++      hono: 4.13.19
++
++  '@modelcontextprotocol/client@2.4.0':
++    dependencies:
++      '@modelcontextprotocol/core': 2.4.0
++      cross-spawn: 7.0.6
++      eventsource: 3.0.7
++      eventsource-parser: 3.1.1
++      jose: 6.2.12
++      pkce-challenge: 5.0.1
++      zod: 4.6.5
++
++  '@modelcontextprotocol/core@2.4.0':
++    dependencies:
++      zod: 4.6.5
++
++  '@modelcontextprotocol/server@2.4.0':
++    dependencies:
++      '@modelcontextprotocol/core': 2.4.0
++      zod: 4.6.5
++
+   '@types/node@24.13.3':
+     dependencies:
+       undici-types: 7.18.2
+ 
++  '@types/pg@8.15.6':
++    dependencies:
++      '@types/node': 24.13.3
++      pg-protocol: 1.16.0
++      pg-types: 2.2.0
++
+   ajv-formats@3.0.1(ajv@8.20.0):
+     optionalDependencies:
+       ajv: 8.20.0
+@@ -79,14 +261,97 @@ snapshots:
+       json-schema-traverse: 1.0.0
+       require-from-string: 2.0.2
+ 
++  cross-spawn@7.0.6:
++    dependencies:
++      path-key: 3.1.1
++      shebang-command: 2.0.0
++      which: 2.0.2
++
++  eventsource-parser@3.1.1: {}
++
++  eventsource@3.0.7:
++    dependencies:
++      eventsource-parser: 3.1.1
++
+   fast-deep-equal@3.1.3: {}
+ 
+   fast-uri@3.1.2: {}
+ 
++  hono@4.13.19: {}
++
++  isexe@2.0.0: {}
++
++  jose@6.2.12: {}
++
+   json-schema-traverse@1.0.0: {}
+ 
++  path-key@3.1.1: {}
++
++  pg-cloudflare@1.4.0:
++    optional: true
++
++  pg-connection-string@2.14.0: {}
++
++  pg-int8@1.0.1: {}
++
++  pg-pool@3.14.0(pg@8.16.3):
++    dependencies:
++      pg: 8.16.3
++
++  pg-protocol@1.16.0: {}
++
++  pg-types@2.2.0:
++    dependencies:
++      pg-int8: 1.0.1
++      postgres-array: 2.0.0
++      postgres-bytea: 1.0.1
++      postgres-date: 1.0.7
++      postgres-interval: 1.2.0
++
++  pg@8.16.3:
++    dependencies:
++      pg-connection-string: 2.14.0
++      pg-pool: 3.14.0(pg@8.16.3)
++      pg-protocol: 1.16.0
++      pg-types: 2.2.0
++      pgpass: 1.0.5
++    optionalDependencies:
++      pg-cloudflare: 1.4.0
++
++  pgpass@1.0.5:
++    dependencies:
++      split2: 4.2.0
++
++  pkce-challenge@5.0.1: {}
++
++  postgres-array@2.0.0: {}
++
++  postgres-bytea@1.0.1: {}
++
++  postgres-date@1.0.7: {}
++
++  postgres-interval@1.2.0:
++    dependencies:
++      xtend: 4.0.2
++
+   require-from-string@2.0.2: {}
+ 
++  shebang-command@2.0.0:
++    dependencies:
++      shebang-regex: 3.0.0
++
++  shebang-regex@3.0.0: {}
++
++  split2@4.2.0: {}
++
+   typescript@5.9.3: {}
+ 
+   undici-types@7.18.2: {}
++
++  which@2.0.2:
++    dependencies:
++      isexe: 2.0.0
++
++  xtend@4.0.2: {}
++
++  zod@4.6.5: {}

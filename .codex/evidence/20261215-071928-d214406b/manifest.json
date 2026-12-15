@@ -1,0 +1,15 @@
+{
+    "run_id":  "20261215-071928-d214406b",
+    "task":  "Milestone 2 final verification (H13): Fix the single remaining finding in .codex/eval-report.json (apps/api/test/integration.test.mjs:700): observe settlement with a non-locking database read while deletion stays pending, then verify the public receipt reports expired, zero charged, and 250 paise released on that single tick. Ensure pnpm build, pnpm test (with POSTGRES_BIN), and pnpm typecheck all exit 0, and have Optimizer record Milestone 2 completion in DECISIONS.md.",
+    "started_at":  "2026-12-15T07:19:28.0565912Z",
+    "finished_at":  "2026-12-15T07:32:14.4173230Z",
+    "exit_code":  0,
+    "final_verdict":  "pass",
+    "iterations_run":  1,
+    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261215-071928-d214406b",
+    "models":  {
+                   "coder":  "gpt-6.2-sol (medium)",
+                   "evaluator":  "gpt-6.2-astra (high)",
+                   "optimizer":  "gpt-6.2-astra (high)"
+               }
+}

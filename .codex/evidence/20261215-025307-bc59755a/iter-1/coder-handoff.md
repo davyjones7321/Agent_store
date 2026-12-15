@@ -1,0 +1,5 @@
+**Evaluator handoff.** Implemented H13. Overdue holds now settle on an independent five-second timer, so pending upload deletion cannot delay the next settlement scan. The new regression keeps one tenant’s deletion open and checks that the next tick fully releases another tenant’s overdue hold with zero charge. [Coordinator](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/coordinator.ts:299) · [Regression test](/C:/Users/DavyJ/Desktop/agent-store/apps/api/test/integration.test.mjs:645)
+
+`pnpm build`, `pnpm typecheck`, and a scheduler smoke check passed. With `POSTGRES_BIN` set, `pnpm test` passed 7 harness tests and 12 shared contract tests, then exited 1 because Windows denied `pg_ctl` a restricted token. The approval request for an outside-sandbox rerun failed before execution. The PostgreSQL regression and SQL assertions remain unverified. [Test log](/C:/Users/DavyJ/Desktop/agent-store/node_modules/h13-test-sandbox.log)
+
+Milestone 2 remains open. The Optimizer owns the [DECISIONS.md](/C:/Users/DavyJ/Desktop/agent-store/DECISIONS.md:135) completion entry after a passing PostgreSQL-backed review.

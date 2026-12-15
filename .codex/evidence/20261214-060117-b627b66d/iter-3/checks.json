@@ -1,0 +1,17 @@
+[
+    {
+        "command":  "pnpm build",
+        "exit_code":  0,
+        "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\n\n\u003e @agent-store/shared@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json\n"
+    },
+    {
+        "command":  "pnpm test",
+        "exit_code":  1,
+        "output_tail":  "✔ revision reaches the next Coder, then a verified pass ends the loop (3233.7471ms)\n✔ three unsuccessful iterations stop with a nonzero exit (3948.9902ms)\n✔ red test evidence overrides a model pass (2007.6522ms)\n✔ post-red test evidence overrides a model pass (2362.4746ms)\n✔ malformed stops before Optimizer and cannot reuse an old review (1749.9636ms)\n✔ no-report stops before Optimizer and cannot reuse an old review (1849.2834ms)\n✔ cli-error stops before Optimizer and cannot reuse an old review (1770.0569ms)\nℹ tests 7\nℹ suites 0\nℹ pass 7\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 17065.4824\n\n\u003e @agent-store/shared@0.0.0 test C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json \u0026\u0026 node --test test/*.test.mjs\n\n✔ compiles every published REST, tool and MCP schema with strict Ajv (98.5119ms)\n✔ REST and MCP enforce the same invoice submission boundaries (6.308ms)\n✔ free MCP discovery and balance accept only declared arguments (0.5944ms)\n✔ REST and MCP accept the same HTTPS DNS host and port syntax (2.638ms)\n✔ receipt union preserves held amounts through success, expiry and redaction (40.7356ms)\n✔ invoice requires nested source fields and preserves signed money and decimal strings (4.5031ms)\n✔ REST support contracts enforce money, upload, pack, cursor and key shapes (18.5839ms)\n✔ REST owner refund and spend policy contracts enforce the pilot limits (3.1441ms)\n✔ canonical request digest is keyed, recursive and independent of transport or property order (5.0364ms)\n✔ canonicalisation rejects values outside the validated JSON representation (1.8942ms)\n✔ IST budget date rolls at 18:30 UTC through month, leap-day and year boundaries (0.9437ms)\nℹ tests 11\nℹ suites 0\nℹ pass 11\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 835.574\nCannot find initdb. Put PostgreSQL server and client binaries on PATH or set POSTGRES_BIN.\n ELIFECYCLE  Test failed. See above for more details."
+    },
+    {
+        "command":  "pnpm typecheck",
+        "exit_code":  0,
+        "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\n\n\u003e @agent-store/shared@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json --noEmit\n"
+    }
+]

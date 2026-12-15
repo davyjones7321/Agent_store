@@ -51,9 +51,7 @@ BEGIN
 
     INSERT INTO tool_versions (tool_id, version, description, unit, unit_price_paise, max_units,
                                billing_rule, input_schema, output_schema, limits, pipeline_version)
-      VALUES ('in.gst_invoice.extract', 1, 'Fabricated version', 'physical_page', 250, 5,
-              'accepted_document', '{}', '{}', '{}', 'fixture-v1'),
-             ('in.web.clean_read', 1, 'Fabricated web version', 'document', 100, 1,
+      VALUES ('in.web.clean_read', 1, 'Fabricated web version', 'document', 100, 1,
               'accepted_document', '{}', '{}', '{}', 'fixture-v1');
     UPDATE tool_versions SET admission_enabled = true WHERE version = 1;
 

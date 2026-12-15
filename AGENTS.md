@@ -4,7 +4,7 @@ Build the first-party GST invoice pilot for Indian AP and ERP teams. The executa
 
 ## Development on Windows
 
-Use Git 2.54, Node 24.15.x, pnpm 9.15.4 and Python 3.13 for the invoice worker. Run in PowerShell from the repository root. Install once per lockfile change, then run all three gates.
+Use Git 2.54, Node 24.15.x, pnpm 9.15.4 and Python 3.13 for the invoice worker. Run in PowerShell from the repository root. Install once per lockfile change in the checkout that runs the gates. If the Coder adds workspace dependencies during a cycle, complete the frozen install before handing off to the Evaluator.
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -35,7 +35,7 @@ Use `apps/api` for Hono REST and Streamable HTTP MCP, `apps/web` for the Next.js
 - Domestic owner-only hosted UPI purchase. The pilot assumption is 10,000 paise first-party entitlement plus 1,800 GST, 11,800 gross. Unused credit is a liability. Recognise service revenue on tool capture. Forbid transfers, withdrawals, third-party redemption, auto-recharge and pilot expiry. Verify the signed raw webhook and authoritative PA capture against merchant, environment, order, owner, INR and amount. Issue one funded lot per order. Refund only to the original source. Never fund from a browser callback.
 - Live collection requires PA acceptance of the actual principal-supplier flow and CA/counsel review of classification, place/time of supply, documents, tax, refunds and retention. Marketplace tax assumptions in the decision log are for future review.
 - Record each tenant's AP purpose, lawful ground, rights to the files and agency/end-client authority. Agree fiduciary/processor roles, DPA, providers, regions, security, grievance and rights handling. Account/billing/security have their own purposes. Restrict production access to approved paths, including the receiving host. Keep fixtures fabricated or separately authorised and redacted. Forbid training on production payloads.
-- Seal private uploads. Expire unbound inputs in 15 minutes. Purge terminal inputs/intermediates within 15 minutes and sweep hourly. Encrypted results last up to 24 hours with earlier authorised deletion. Backups age out within 30 days. Apply tombstones before a restore serves data. Keep purpose-specific statutory records and agreed holds separately with audited access and dated deletion. Suppress payloads, URLs with queries, GSTINs, prompts, tokens and bank data in logs.
+- Seal upload bytes in private, unversioned transient storage excluded from snapshots and backups. Keep the opaque object binding in PostgreSQL. Expire unbound inputs in 15 minutes. Purge terminal inputs/intermediates within 15 minutes and sweep hourly. Encrypted results last up to 24 hours with earlier authorised deletion. Backups age out within 30 days. Apply tombstones before a restore serves data. Keep purpose-specific statutory records and agreed holds separately with audited access and dated deletion. Suppress payloads, URLs with queries, GSTINs, prompts, tokens and bank data in logs.
 - India-region data and security logs are a pilot choice. Counsel confirms phased DPDP duties and any transfer/sector rules at launch. Maintain applicable CERT-In logs for 180 days and exercise six-hour reporting for covered incidents. Escalate to the fiduciary immediately and rehearse forthcoming DPDP notices and the 72-hour detailed Board report.
 
 ## Three-agent cycle

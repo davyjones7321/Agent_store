@@ -1,0 +1,7 @@
+**Coder handoff for the Evaluator**
+
+- PostgreSQL blocks replacement of an open run’s bound upload. The regression verifies that the original upload ID and content HMAC survive the attempt. PostgreSQL also rejects duplicate receipt reason codes. [Migration](/C:/Users/DavyJ/Desktop/agent-store/db/migrations/001_initial.sql) · [SQL regressions](/C:/Users/DavyJ/Desktop/agent-store/db/tests/001_initial.sql)
+- `fund_purchase` creates the lot and posts its journal move atomically. Two concurrent payment sessions returned the same move and left one funded lot. The payment role had no direct write access to lot balances. [Funding function](/C:/Users/DavyJ/Desktop/agent-store/db/migrations/001_initial.sql:1137)
+- REST and MCP require bare hyphenated UUIDs for idempotency keys, upload IDs, and run lookups. Both transports have regressions for `urn:uuid:` inputs and duplicate receipt codes. [Shared schema](/C:/Users/DavyJ/Desktop/agent-store/packages/shared/src/schema.ts:4) · [Contract tests](/C:/Users/DavyJ/Desktop/agent-store/packages/shared/test/contracts.test.mjs:111)
+
+`pnpm build` and `pnpm typecheck` passed. With `POSTGRES_BIN` set, `pnpm test` passed all 19 harness and contract tests, then exited 1 because Windows `pg_ctl` could not create its restricted startup token. The out-of-sandbox approval request failed. A fresh foreground PostgreSQL 17.12 instance passed the migration, all SQL assertions, non-owner tenant RLS checks, and terminal-outcome comparison. The standard root test gate remains pending.

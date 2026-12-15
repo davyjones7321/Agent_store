@@ -1,0 +1,17 @@
+[
+    {
+        "command":  "pnpm build",
+        "exit_code":  0,
+        "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\n\n\u003e @agent-store/shared@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json\n"
+    },
+    {
+        "command":  "pnpm test",
+        "exit_code":  0,
+        "output_tail":  "CREATE FUNCTION\nCREATE TRIGGER\nCREATE FUNCTION\nCREATE FUNCTION\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nDO\nALTER TABLE\nCREATE POLICY\nCOMMIT\nPostgreSQL tests/001_initial.sql\nBEGIN\nCREATE ROLE\nGRANT\nDO\nSET CONSTRAINTS\nDO\nCREATE ROLE\nGRANT\n              set_config              |              set_config              \n--------------------------------------+--------------------------------------\n d36e2ea5-f9de-4e40-bad2-0d6598984ef5 | 3675a69f-9d23-4362-9ab8-cc588a269ba5\n(1 row)\n\nSET\nDO\nRESET\nDO\nROLLBACK\nPostgreSQL v1 terminal outcome compatibility\n[\"accepted\",\"needs_review\",\"unsupported\",\"blocked\",\"no_content\",\"failed\",\"cancelled\",\"timed_out\"]\nwaiting for server to shut down..... done\nserver stopped"
+    },
+    {
+        "command":  "pnpm typecheck",
+        "exit_code":  0,
+        "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\n\n\u003e @agent-store/shared@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json --noEmit\n"
+    }
+]

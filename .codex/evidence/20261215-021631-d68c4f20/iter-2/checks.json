@@ -1,0 +1,17 @@
+[
+    {
+        "command":  "pnpm build",
+        "exit_code":  0,
+        "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\nScope: 2 of 3 workspace projects\npackages/shared build$ tsc -p tsconfig.json\npackages/shared build: Done\napps/api build$ tsc -p tsconfig.json\napps/api build: Done"
+    },
+    {
+        "command":  "pnpm test",
+        "exit_code":  1,
+        "output_tail":  "apps/api test:     severity: \u0027ERROR\u0027,\napps/api test:     code: \u0027P0002\u0027,\napps/api test:     detail: undefined,\napps/api test:     hint: undefined,\napps/api test:     position: undefined,\napps/api test:     internalPosition: undefined,\napps/api test:     internalQuery: undefined,\napps/api test:     where: \u0027PL/pgSQL function validate_run_execution() line 21 at SQL statement\u0027,\napps/api test:     schema: undefined,\napps/api test:     table: undefined,\napps/api test:     column: undefined,\napps/api test:     dataType: undefined,\napps/api test:     constraint: undefined,\napps/api test:     file: \u0027pl_exec.c\u0027,\napps/api test:     line: \u00274397\u0027,\napps/api test:     routine: \u0027exec_stmt_execsql\u0027\napps/api test:   }\napps/api test: API integration tests failed\napps/api test: 1 !== 0\napps/api test: 2026-12-15 08:09:05.686 IST [6764] LOG:  starting PostgreSQL 17.12 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit\napps/api test: 2026-12-15 08:09:05.688 IST [6764] LOG:  listening on IPv4 address \"127.0.0.1\", port 59562\napps/api test: 2026-12-15 08:09:05.777 IST [19356] LOG:  database system was shut down at 2026-12-15 08:09:01 IST\napps/api test: 2026-12-15 08:09:05.826 IST [6764] LOG:  database system is ready to accept connections\napps/api test: 2026-12-15 08:09:26.998 IST [9076] WARNING:  there is no transaction in progress\napps/api test: 2026-12-15 08:09:37.710 IST [19436] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 08:09:37.727 IST [12948] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 08:09:37.727 IST [6264] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 08:09:38.521 IST [7708] ERROR:  query returned no rows\napps/api test: 2026-12-15 08:09:38.521 IST [7708] CONTEXT:  PL/pgSQL function validate_run_execution() line 21 at SQL statement\napps/api test: 2026-12-15 08:09:38.521 IST [7708] STATEMENT:  SELECT * FROM coordinator_upload_purge_candidates()\napps/api test: waiting for server to shut down..... done\napps/api test: server stopped\napps/api test: Failed\nC:\\Users\\DavyJ\\Desktop\\agent-store\\apps\\api:\n ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @agent-store/api@0.0.0 test: `tsc -p tsconfig.json \u0026\u0026 node ../../db/tests/run-postgres.mjs --api`\nExit status 1\n ELIFECYCLE  Test failed. See above for more details."
+    },
+    {
+        "command":  "pnpm typecheck",
+        "exit_code":  0,
+        "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\nScope: 2 of 3 workspace projects\npackages/shared typecheck$ tsc -p tsconfig.json --noEmit\npackages/shared typecheck: Done\napps/api typecheck$ tsc -p tsconfig.json --noEmit\napps/api typecheck: Done"
+    }
+]

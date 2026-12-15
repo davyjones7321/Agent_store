@@ -1,0 +1,9 @@
+Implemented the three outstanding Coder findings. **Milestone 2 verification remains pending.**
+
+- Upload purge now commits each binding change under its tenant context and records deletion only after the owning storage generation confirms removal or absence. [Coordinator](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/coordinator.ts:254) · [Storage](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/uploads.ts:58) · [Migration](/C:/Users/DavyJ/Desktop/agent-store/db/migrations/002_api_runtime.sql:64)
+- Usage receipt decryption and validation now run after commit. Usage-only keys still receive receipt metadata with result fields omitted. [Service](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/service.ts:248)
+- Added regressions for two-tenant upload purge and an interrupted purge across a storage generation change. Updated the standalone SQL fixture. [Integration tests](/C:/Users/DavyJ/Desktop/agent-store/apps/api/test/integration.test.mjs:618) · [SQL assertions](/C:/Users/DavyJ/Desktop/agent-store/db/tests/002_api_runtime.sql:84)
+
+`pnpm build` and `pnpm typecheck` passed, confirming the existing `search_tools` TypeScript fix. With `POSTGRES_BIN` set, `pnpm test` passed all 7 harness tests and 12 shared contract tests, then exited 1 when `pg_ctl` could not create a restricted token in the Windows sandbox. The approval request for an outside-sandbox rerun failed before execution.
+
+**Evaluator handoff.** The database-backed API acceptance tests and standalone SQL assertions still need a successful run. The Milestone 2 entry in `DECISIONS.md` remains pending for the Optimizer after a passing review.

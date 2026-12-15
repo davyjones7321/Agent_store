@@ -1,0 +1,15 @@
+{
+    "run_id":  "20261215-025307-bc59755a",
+    "task":  "Milestone 2 final fix (H13): Address the sole remaining finding in .codex/evidence/20261215-021631-d68c4f20/iter-3/eval-report.json and DECISIONS.md H13: Schedule overdue-hold settlement every 5 seconds independently of upload/content deletion cleanup, and add a regression test that holds one tenant\u0027s upload deletion open and verifies the next 5-second tick releases another tenant\u0027s newly overdue hold. Verify pnpm build, pnpm test (with POSTGRES_BIN), and pnpm typecheck all pass, and record Milestone 2 completion in DECISIONS.md.",
+    "started_at":  "2026-12-15T02:53:07.8966353Z",
+    "finished_at":  "2026-12-15T03:00:50.8002792Z",
+    "exit_code":  1,
+    "final_verdict":  "error",
+    "iterations_run":  1,
+    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261215-025307-bc59755a",
+    "models":  {
+                   "coder":  "gpt-6.2-sol (medium)",
+                   "evaluator":  "gpt-6.2-astra (high)",
+                   "optimizer":  "gpt-6.2-astra (high)"
+               }
+}

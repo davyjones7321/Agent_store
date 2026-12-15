@@ -1,0 +1,7 @@
+Implemented the Milestone 1 revisions for Evaluator review. `pnpm build` and `pnpm typecheck` passed. `pnpm test` passed all 18 harness and shared-contract tests, then exited 1 at PostgreSQL setup.
+
+- Fixed refund ownership links and cumulative tax rounding. Added database checks for the 10,000-paise account cap, atomic admission with a bound input and execution job, and the 15-minute terminal input purge deadline. [Migration](db/migrations/001_initial.sql)
+- Aligned the owner refund and spend-policy contracts, capped usage pages at 50 receipts, and applied the same HTTPS URL restrictions to REST and MCP. [Contracts](packages/shared/src/rest-v1.ts) · [Unit tests](packages/shared/test/contracts.test.mjs)
+- Wired `pnpm test` to apply migrations and run SQL assertions on a fresh PostgreSQL database. The fixtures cover two-lot FIFO settlement, rejected refund links, partial-refund rounding, and admission rollback. [PostgreSQL runner](db/tests/run-postgres.mjs) · [SQL assertions](db/tests/001_initial.sql)
+
+The SQL assertions remain unverified. `initdb` was unavailable, and the sandbox rejected the approval request to download PostgreSQL. The gate uses PostgreSQL binaries from `PATH` or `POSTGRES_BIN`.

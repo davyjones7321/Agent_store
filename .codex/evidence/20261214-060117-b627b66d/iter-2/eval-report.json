@@ -1,0 +1,34 @@
+{
+    "iteration":  2,
+    "verdict":  "revise",
+    "summary":  "`pnpm build` and `pnpm typecheck` exited 0. All 7 harness tests and 11 shared-contract tests passed. `pnpm test` exited 1 because `initdb` was unavailable, so the migration and SQL assertions never ran. Static review also found gaps in refund rounding, input and result integrity, and receipt compatibility.",
+    "findings":  [
+                     "The required PostgreSQL gate is still red. Provide `initdb`, `pg_ctl` and `psql` through `PATH` or `POSTGRES_BIN`, then rerun `pnpm test`. The evidence must show the fresh database applying `db/migrations/001_initial.sql`, executing `db/tests/001_initial.sql` and exiting 0.",
+                     "`post_credit_move` calculates refund tax using earlier pending reservations. Two pending refunds of 3 paise net can reserve 1 and 0 paise tax respectively. If the second settles and the first is released, the settled refund has 0 paise tax where cumulative rounding requires 1. Serialize unresolved refunds per payment or otherwise preserve cumulative rounding across out-of-order outcomes. Add a SQL test for that sequence. [Refund posting](db/migrations/001_initial.sql:894)",
+                     "`validate_run_execution` protects the web input’s run ID and purge deadline but allows its ciphertext to change after admission. A worker could receive a different URL from the one bound to the paid request. Make the bound payload immutable while allowing the required purge, and test that replacing the ciphertext of an open run fails. [Input validation](db/migrations/001_initial.sql:675)",
+                     "A settled result can be overwritten, and deleting it does not require a tombstone. The SQL test manually inserts the tombstone before checking reinsertion, which leaves deletion without that second statement untested. Protect the accepted ciphertext from replacement and make deletion record or require its tombstone in the same transaction. Verify both paths preserve the receipt and charge. [Result trigger](db/migrations/001_initial.sql:774) · [Deletion test](db/tests/001_initial.sql:329)",
+                     "The database accepts a failed outcome such as `provider_error`, but the REST and MCP receipt schemas reject it. An otherwise valid terminal receipt can therefore become unreadable through either published contract. Align the stored v1 outcomes with the shared enum and test that each supported database outcome produces a valid receipt. [Run constraint](db/migrations/001_initial.sql:183) · [Receipt schema](packages/shared/src/rest-v1.ts:231)",
+                     "The PostgreSQL runner executes all assertions as the `initdb` bootstrap superuser, which bypasses row-level security. The cross-account foreign-key tests exercise write integrity but leave tenant read isolation unverified. Add assertions under a non-owner role that can read its own receipts and results and receives no rows for another account. [PostgreSQL runner](db/tests/run-postgres.mjs) · [Tenant policies](db/migrations/001_initial.sql:1030)",
+                     "pnpm test exited with code 1."
+                 ],
+    "checks":  [
+                   {
+                       "command":  "pnpm build",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\n\n\u003e @agent-store/shared@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json\n"
+                   },
+                   {
+                       "command":  "pnpm test",
+                       "exit_code":  1,
+                       "output_tail":  "✔ revision reaches the next Coder, then a verified pass ends the loop (3372.8058ms)\n✔ three unsuccessful iterations stop with a nonzero exit (3706.6159ms)\n✔ red test evidence overrides a model pass (2074.9288ms)\n✔ post-red test evidence overrides a model pass (2440.1533ms)\n✔ malformed stops before Optimizer and cannot reuse an old review (1749.0503ms)\n✔ no-report stops before Optimizer and cannot reuse an old review (1754.6903ms)\n✔ cli-error stops before Optimizer and cannot reuse an old review (1731.6487ms)\nℹ tests 7\nℹ suites 0\nℹ pass 7\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 16989.9688\n\n\u003e @agent-store/shared@0.0.0 test C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json \u0026\u0026 node --test test/*.test.mjs\n\nCannot find initdb. Put PostgreSQL server and client binaries on PATH or set POSTGRES_BIN.\n✔ compiles every published REST, tool and MCP schema with strict Ajv (98.9439ms)\n✔ REST and MCP enforce the same invoice submission boundaries (7.1382ms)\n✔ free MCP discovery and balance accept only declared arguments (0.73ms)\n✔ REST and MCP accept the same HTTPS DNS host and port syntax (3.0636ms)\n✔ receipt union preserves held amounts through success, expiry and redaction (42.1025ms)\n✔ invoice requires nested source fields and preserves signed money and decimal strings (4.8603ms)\n✔ REST support contracts enforce money, upload, pack, cursor and key shapes (19.98ms)\n✔ REST owner refund and spend policy contracts enforce the pilot limits (2.5115ms)\n✔ canonical request digest is keyed, recursive and independent of transport or property order (2.6721ms)\n✔ canonicalisation rejects values outside the validated JSON representation (2.5535ms)\n✔ IST budget date rolls at 18:30 UTC through month, leap-day and year boundaries (1.2884ms)\nℹ tests 11\nℹ suites 0\nℹ pass 11\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 895.5064\n ELIFECYCLE  Test failed. See above for more details."
+                   },
+                   {
+                       "command":  "pnpm typecheck",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\n\n\u003e @agent-store/shared@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json --noEmit\n"
+                   }
+               ],
+    "post_optimizer_checks":  [
+
+                              ]
+}

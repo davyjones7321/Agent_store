@@ -1,0 +1,5 @@
+**Evaluator handoff.** Updated the [H13 regression](/C:/Users/DavyJ/Desktop/agent-store/apps/api/test/integration.test.mjs:645) to observe settlement with a non-locking PostgreSQL read. After a single five-second tick, it checks that the public receipt reports `expired`, zero charged, and 250 paise released while the other tenant’s upload deletion is still pending.
+
+`pnpm build` and `pnpm typecheck` exited 0. `pnpm test` with `POSTGRES_BIN` passed 7 harness tests and 12 shared contract tests, then exited 1 because `pg_ctl` could not create a restricted Windows token. The approval request for an outside-sandbox rerun was rejected before execution. [Test log](/C:/Users/DavyJ/Desktop/agent-store/node_modules/h13-final-test.log)
+
+H13 remains unverified against PostgreSQL. The Optimizer’s Milestone 2 completion entry in [DECISIONS.md](/C:/Users/DavyJ/Desktop/agent-store/DECISIONS.md:135) is pending a passing review.

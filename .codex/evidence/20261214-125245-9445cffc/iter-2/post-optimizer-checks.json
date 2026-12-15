@@ -1,0 +1,17 @@
+[
+    {
+        "command":  "pnpm build",
+        "exit_code":  0,
+        "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\n\n\u003e @agent-store/shared@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json\n"
+    },
+    {
+        "command":  "pnpm test",
+        "exit_code":  0,
+        "output_tail":  "CREATE TRIGGER\nCREATE FUNCTION\nCREATE FUNCTION\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nREVOKE\nDO\nALTER TABLE\nCREATE POLICY\nCOMMIT\nPostgreSQL tests/001_initial.sql\nBEGIN\nCREATE ROLE\nGRANT\nDO\nSET CONSTRAINTS\nv1 wire fixture {\"receipt\" : {\"run_id\" : \"7311d77e-e16c-4881-9986-3c24ebf9c491\", \"tool_id\" : \"in.web.clean_read\", \"version\" : 1, \"state\" : \"failed\", \"outcome\" : \"no_content\", \"hold_paise\" : 100, \"reserved_paise\" : 0, \"charged_paise\" : 0, \"released_paise\" : 100, \"billed_units\" : 0, \"reason_codes\" : [\"provider_error\",\"source_conflict\"]}, \"submission\" : {\"tool_id\" : \"in.gst_invoice.extract\", \"version\" : 1, \"max_price_paise\" : 1250, \"idempotency_key\" : \"1744b247-68ae-4973-b01c-884f00e465cd\", \"payload\" : {\"upload_id\" : \"5ee99b22-ddbf-43aa-ba29-75e5768abb6d\", \"max_pages\" : 5}}, \"invoice_run_id\" : \"b027105c-6e08-4de1-a7b9-a3225d30a078\"}\nDO\nCREATE ROLE\nGRANT\n              set_config              |              set_config              \n--------------------------------------+--------------------------------------\n 156acb65-b4f3-4476-8cc7-130c29031e04 | ef5cac00-6510-483a-bf70-2129e1aeec60\n(1 row)\n\nSET\nDO\nRESET\nDO\nROLLBACK\nPostgreSQL v1 terminal outcome compatibility\n[\"accepted\",\"needs_review\",\"unsupported\",\"blocked\",\"no_content\",\"failed\",\"cancelled\",\"timed_out\"]\nwaiting for server to shut down..... done\nserver stopped"
+    },
+    {
+        "command":  "pnpm typecheck",
+        "exit_code":  0,
+        "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\n\n\u003e @agent-store/shared@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json --noEmit\n"
+    }
+]

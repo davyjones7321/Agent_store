@@ -1,0 +1,7 @@
+**Evaluator handoff.** The iteration 2 fixes are in place. PostgreSQL verification remains blocked.
+
+- Refund reservations now allow one unresolved refund per payment and calculate cumulative tax from settled refunds. Regression cases cover the two 3-paise refunds and reservation replay. [Migration](/C:/Users/DavyJ/Desktop/agent-store/db/migrations/001_initial.sql:957) · [SQL tests](/C:/Users/DavyJ/Desktop/agent-store/db/tests/001_initial.sql:273)
+- Bound web input and accepted result ciphertext are immutable. Result deletion writes a durable tombstone in the same transaction and preserves the receipt and charge. SQL assertions also cover own-account and cross-account reads under a non-owner role. [SQL tests](/C:/Users/DavyJ/Desktop/agent-store/db/tests/001_initial.sql:338)
+- PostgreSQL now constrains terminal outcomes to the v1 enum. The database runner compares that enum with the shared contract, and unit tests validate every supported outcome through both REST and MCP. [Database check](/C:/Users/DavyJ/Desktop/agent-store/db/tests/run-postgres.mjs:69) · [Contract tests](/C:/Users/DavyJ/Desktop/agent-store/packages/shared/test/contracts.test.mjs:136)
+
+`pnpm build` and `pnpm typecheck` passed. `pnpm test` passed all 7 harness tests and 11 shared-contract tests, then exited 1 because `initdb` was unavailable. The approval request to download PostgreSQL failed, leaving the fresh migration, SQL assertions, and database-to-contract comparison unverified.

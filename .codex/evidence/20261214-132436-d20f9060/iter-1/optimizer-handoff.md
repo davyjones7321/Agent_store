@@ -1,0 +1,7 @@
+**Milestone 2, iteration 1 — revise.** Build, test and typecheck exited 1, 1 and 2. Missing API workspace dependencies stopped compilation before the PostgreSQL integration suite ran. [Evaluator report](.codex/evidence/20261214-132436-d20f9060/iter-1/eval-report.json)
+
+Updated [AGENTS.md](AGENTS.md) to clarify when the Coder runs the frozen install and where sealed upload bytes belong. Recorded the rationale and pending verification under H10 in [DECISIONS.md](DECISIONS.md). The documentation diff passed `git diff --check`, and AGENTS.md is 9,461 bytes.
+
+**Next Coder action.** Run `pnpm install --frozen-lockfile`, then address the five product findings: exercise a runnable trusted coordinator end to end, let other tenants’ overdue holds settle while one account is locked, move upload bytes to backup-excluded storage and verify purge and restore, support issuing-key usage reads with `usage:read` alone, and verify result expiry through REST and MCP before the normal sweep removes ciphertext.
+
+Rerun all three root gates. The test log must show four captures and 96 insufficient-credit declines in the race, plus one run across 100 cross-transport retries. Control returns to the runner for iteration 2.

@@ -1,0 +1,5 @@
+**Milestone 1 remains pending verification.** `pnpm build` and `pnpm typecheck` passed. `pnpm test` passed all 7 workflow tests and 12 shared-contract tests, then failed when Windows blocked `pg_ctl` from starting the temporary PostgreSQL cluster. The outside-sandbox approval request failed to submit.
+
+I reviewed the open-run upload guard, atomic purchase funding and replay, unique receipt reason codes, and bare UUID schemas. I added a regression check that validates a stored PostgreSQL receipt and its identifiers against both REST and MCP contracts. The latest run stopped before reaching that check. The previous cycle’s logs show a green PostgreSQL gate before this change. [SQL fixture](C:/Users/DavyJ/Desktop/agent-store/db/tests/001_initial.sql) · [Test runner](C:/Users/DavyJ/Desktop/agent-store/db/tests/run-postgres.mjs)
+
+The Coder handoff is ready for the Evaluator. The completion entry in `DECISIONS.md` remains pending for the Optimizer after a green database gate.

@@ -1,0 +1,36 @@
+{
+    "iteration":  1,
+    "verdict":  "revise",
+    "summary":  "Build, test and typecheck all exited 0. The test gate passed seven harness tests and nine shared-contract tests. The migration still permits invalid refund links and stranded holds, and several REST contracts disagree with the accepted specifications. The supplied gate evidence does not include a PostgreSQL run.",
+    "findings":  [
+                     "db/migrations/001_initial.sql:451 — Refund journal entries must have payment_id NULL because exactly one source column may be populated. PostgreSQL therefore skips the (account_id, payment_id, refund_id) foreign key on every refund move. Conversely, settlement_lines at line 535 can link a payment to a different payment’s refund within the same account. Reference refunds(account_id, id) from the journal and refunds(account_id, payment_id, id) from settlement lines. Test cross-account refund references and same-account payment mismatches.",
+                     "db/migrations/001_initial.sql:346 — Refund validation checks gross = net + tax, while post_credit_move checks only the refund’s net amount. A refund can reserve valid unused credit while recording more tax than the purchase paid. Apply F05’s cumulative rounded tax and gross limits against the original payment under the account lock. Test successive partial refunds, including the final rounding remainder.",
+                     "db/migrations/001_initial.sql:594 — Deferred validation reconciles a run’s hold to its journal and lots without checking for an execution job or bound input. A queued invoice run and reserve can therefore commit with customer credit held and nothing to dispatch. Enforce the job and input requirements at commit or through a restricted atomic admission procedure. Verify that omitting either rolls back the run, lot allocations and both budget reservations.",
+                     "db/migrations/001_initial.sql:243 — run_inputs accepts any purge_at, and terminalising a run does not bound or schedule deletion of its working input. An encrypted URL can remain scheduled for retention beyond D03’s 15-minute terminal limit. Enforce that deadline when the run settles and test it independently of the result’s 24-hour lifetime.",
+                     "packages/shared/src/rest-v1.ts — The refund request accepts amount_paise with an optional reason. The inherited owner endpoint requires net_paise and reason, and returns a case ID and status. Align the exported types and schemas with that contract and test the documented request and response.",
+                     "packages/shared/src/rest-v1.ts:267 and db/migrations/001_initial.sql:10 — The owner account spend-policy PATCH has no published contract, and accounts.daily_cap_paise permits values above C02’s 10,000-paise pilot maximum. Add the request and response contract and enforce the maximum in storage. Test 0, 10,000 and 10,001 paise.",
+                     "packages/shared/src/rest-v1.ts:280 — The usage response accepts 100 receipts per page. Decision C04 sets the maximum at 50. Set maxItems to 50 and test both 50 and 51 receipts.",
+                     "packages/shared/src/rest-v1.ts:157 — Read-only checks against the compiled REST and MCP validators confirmed that both accept web submissions with credentials, IP literals and port 8443. W01 excludes all three. Apply the same URL syntax restrictions to both submission contracts and add rejection tests. Site-specific permission checks can remain at admission.",
+                     "package.json and db/tests/001_initial.sql — The root test command never applies the migration or executes its SQL assertions. The smoke fixture also uses a single credit lot, so it cannot distinguish FIFO allocation from another order. Add a repeatable PostgreSQL verification gate and retain its exit status and output. Cover a hold spanning two lots, settlement against those lots, and the refund-reference failures above."
+                 ],
+    "checks":  [
+                   {
+                       "command":  "pnpm build",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\n\n\u003e @agent-store/shared@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json\n"
+                   },
+                   {
+                       "command":  "pnpm test",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 test C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e node --test tests/run-cycle.test.mjs \u0026\u0026 pnpm -r --if-present run test\n\n✔ revision reaches the next Coder, then a verified pass ends the loop (3752.7051ms)\n✔ three unsuccessful iterations stop with a nonzero exit (3802.4857ms)\n✔ red test evidence overrides a model pass (2079.5975ms)\n✔ post-red test evidence overrides a model pass (2435.3706ms)\n✔ malformed stops before Optimizer and cannot reuse an old review (1857.4629ms)\n✔ no-report stops before Optimizer and cannot reuse an old review (1752.1706ms)\n✔ cli-error stops before Optimizer and cannot reuse an old review (1776.3153ms)\nℹ tests 7\nℹ suites 0\nℹ pass 7\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 17659.0116\n\n\u003e @agent-store/shared@0.0.0 test C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json \u0026\u0026 node --test test/*.test.mjs\n\n✔ compiles every published REST, tool and MCP schema with strict Ajv (94.8097ms)\n✔ REST and MCP enforce the same invoice submission boundaries (5.9219ms)\n✔ free MCP discovery and balance accept only declared arguments (0.6154ms)\n✔ receipt union preserves held amounts through success, expiry and redaction (41.4372ms)\n✔ invoice requires nested source fields and preserves signed money and decimal strings (6.1628ms)\n✔ REST support contracts enforce money, upload, pack, cursor and key shapes (15.5623ms)\n✔ canonical request digest is keyed, recursive and independent of transport or property order (67.6464ms)\n✔ canonicalisation rejects values outside the validated JSON representation (13.4642ms)\n✔ IST budget date rolls at 18:30 UTC through month, leap-day and year boundaries (6.2373ms)\nℹ tests 9\nℹ suites 0\nℹ pass 9\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1482.8571"
+                   },
+                   {
+                       "command":  "pnpm typecheck",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\n\n\u003e @agent-store/shared@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\\packages\\shared\n\u003e tsc -p tsconfig.json --noEmit\n"
+                   }
+               ],
+    "post_optimizer_checks":  [
+
+                              ]
+}

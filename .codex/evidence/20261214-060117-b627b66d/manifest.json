@@ -1,0 +1,15 @@
+{
+    "run_id":  "20261214-060117-b627b66d",
+    "task":  "Milestone 1: Implement db/migrations/001_initial.sql (full PostgreSQL schema from evaluation-and-spec-1.md section 5 with BIGINT paise, composite account FKs, balanced credit_moves/lot_allocations/run_lots, spend_days, uploads, runs, jobs, run_attempts, orders, payments, webhook_events, refunds, disputes) and expand packages/shared with versioned TypeScript contracts, JSON Schemas (Ajv/JSON Schema for REST v1, 3 MCP tools, and in.gst_invoice.extract), canonical request digest helper, IST budget date helper, and comprehensive unit tests. Ensure pnpm build, pnpm test, and pnpm typecheck all pass.",
+    "started_at":  "2026-12-14T06:01:17.0719988Z",
+    "finished_at":  "2026-12-14T06:44:47.1911941Z",
+    "exit_code":  1,
+    "final_verdict":  "revise",
+    "iterations_run":  3,
+    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261214-060117-b627b66d",
+    "models":  {
+                   "coder":  "gpt-6.2-sol (medium)",
+                   "evaluator":  "gpt-6.2-astra (high)",
+                   "optimizer":  "gpt-6.2-astra (high)"
+               }
+}

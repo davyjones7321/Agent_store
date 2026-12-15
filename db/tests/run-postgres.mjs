@@ -16,6 +16,7 @@ const database = "agent_store_test";
 const dbRoot = fileURLToPath(new URL("../", import.meta.url));
 const bin = process.env.POSTGRES_BIN && resolve(process.env.POSTGRES_BIN);
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^PG/i.test(key)));
+const apiTests = process.argv[2] === "--api";
 
 function run(program, args, password, captureOutput = false) {
   const executable = bin ? join(bin, program + (process.platform === "win32" ? ".exe" : "")) : program;
@@ -76,7 +77,7 @@ try {
 
   const psql = ["-X", "-w", "-v", "ON_ERROR_STOP=1", "-h", host, "-p", String(port), "-U", user];
   run("psql", [...psql, "-d", "postgres", "-c", `CREATE DATABASE ${database}`], password);
-  for (const folder of ["migrations", "tests"]) {
+  for (const folder of apiTests ? ["migrations"] : ["migrations", "tests"]) {
     const directory = join(dbRoot, folder);
     const files = readdirSync(directory).filter(file => file.endsWith(".sql")).sort();
     if (files.length === 0) throw new Error(`No SQL files found in ${directory}`);
@@ -87,10 +88,19 @@ try {
       if (wireFixture) verifyWireFixture(output);
     }
   }
-  console.log("PostgreSQL v1 terminal outcome compatibility");
-  const outcomes = run("psql", [...psql, "-d", database, "-At", "-c",
-    "SELECT to_json(enum_range(NULL::run_outcome_v1))"], password, true);
-  assert.deepEqual(JSON.parse(outcomes).sort(), ["accepted", "timed_out", ...FAILURE_OUTCOMES].sort());
+  if (apiTests) {
+    const result = spawnSync(process.execPath, ["--test", join(dbRoot, "../apps/api/test/integration.test.mjs")], {
+      stdio: "inherit",
+      env: { ...env, PGHOST: host, PGPORT: String(port), PGUSER: user, PGDATABASE: database, PGPASSWORD: password },
+    });
+    if (result.error) throw result.error;
+    assert.equal(result.status, 0, "API integration tests failed");
+  } else {
+    console.log("PostgreSQL v1 terminal outcome compatibility");
+    const outcomes = run("psql", [...psql, "-d", database, "-At", "-c",
+      "SELECT to_json(enum_range(NULL::run_outcome_v1))"], password, true);
+    assert.deepEqual(JSON.parse(outcomes).sort(), ["accepted", "timed_out", ...FAILURE_OUTCOMES].sort());
+  }
 } catch (error) {
   console.error(error.message);
   try { console.error(readFileSync(log, "utf8")); } catch (logError) {

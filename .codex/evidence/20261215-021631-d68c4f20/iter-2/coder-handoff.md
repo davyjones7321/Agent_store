@@ -1,0 +1,7 @@
+Milestone 2 fixes are ready for the Evaluator. PostgreSQL verification remains blocked.
+
+- Fixed the MCP `search_tools` TypeScript narrowing. [app.ts](C:/Users/DavyJ/Desktop/agent-store/apps/api/src/app.ts)
+- Updated the usage schema to accept successful receipt metadata for `usage:read` keys while keeping result fields restricted. Added contract and endpoint assertions. [rest-v1.ts](C:/Users/DavyJ/Desktop/agent-store/packages/shared/src/rest-v1.ts) · [Contract tests](C:/Users/DavyJ/Desktop/agent-store/packages/shared/test/contracts.test.mjs)
+- Fixed the tenant fixture’s SQL parameter types. Added fabricated PDF cases for a 750-paise capture with a 500-paise release and for a false three-page claim that releases all 1,250 paise. [Integration tests](C:/Users/DavyJ/Desktop/agent-store/apps/api/test/integration.test.mjs) · [PDF fixtures](C:/Users/DavyJ/Desktop/agent-store/apps/api/test/fixtures/invoice.mjs)
+
+`pnpm build` and `pnpm typecheck` passed. With `POSTGRES_BIN` set, `pnpm test` passed all 7 harness tests and 12 shared contract tests, then exited 1 when `pg_ctl` failed to create a Windows restricted token. The escalation request was rejected before execution. The database-backed REST/MCP acceptance tests and SQL assertions remain unverified, so Milestone 2 completion remains pending in [DECISIONS.md](C:/Users/DavyJ/Desktop/agent-store/DECISIONS.md:133).

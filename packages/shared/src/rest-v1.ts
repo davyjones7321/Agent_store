@@ -116,7 +116,9 @@ export interface ToolListingV1 {
   };
 }
 export interface UploadReceiptV1 { upload_id: string; bytes: number; expires_at: string }
-export interface UsagePageV1 { receipts: RunReceiptV1[]; next_cursor: string | null }
+export type UsageReceiptV1 = RunReceiptV1 |
+  Omit<AcceptedReceiptV1, "result" | "result_expires_at" | "result_expired">;
+export interface UsagePageV1 { receipts: UsageReceiptV1[]; next_cursor: string | null }
 export interface ApiErrorV1 {
   error: { code: string; message: string; retryable: boolean };
   request_id: string;
@@ -193,6 +195,8 @@ const receiptAmounts = {
 };
 const terminalAmounts = { ...receiptAmounts, reserved_paise: literal(0) };
 const accepted = { ...terminalAmounts, state: literal("succeeded"), outcome: literal("accepted"), charged_paise: positivePaiseSchema };
+const acceptedInvoice = { ...accepted, tool_id: literal(GST_INVOICE_TOOL_ID), billed_units: invoicePageSchema };
+const acceptedWebRead = { ...accepted, tool_id: literal(WEB_READ_TOOL_ID), billed_units: literal(1) };
 const failed = {
   ...terminalAmounts,
   billed_units: literal(0),
@@ -222,12 +226,8 @@ export const runReceiptShapeV1 = {
       released_paise: literal(0),
       poll_after_ms: versionSchema,
     }),
-    ...acceptedResultShapes({
-      ...accepted, tool_id: literal(GST_INVOICE_TOOL_ID), billed_units: invoicePageSchema,
-    }, invoiceResultShape),
-    ...acceptedResultShapes({
-      ...accepted, tool_id: literal(WEB_READ_TOOL_ID), billed_units: literal(1),
-    }, webReadResultShape),
+    ...acceptedResultShapes(acceptedInvoice, invoiceResultShape),
+    ...acceptedResultShapes(acceptedWebRead, webReadResultShape),
     closedObject({ ...failed, state: literal("failed"), outcome: { enum: FAILURE_OUTCOMES } }),
     closedObject({ ...failed, state: literal("expired"), outcome: literal("timed_out") }),
   ],
@@ -284,7 +284,9 @@ export const restSchemasV1 = {
   balance: versioned("rest-balance", balanceShapeV1),
   usageQuery: versioned("rest-usage-query", closedObject({ cursor }, [])),
   usage: versioned("rest-usage", closedObject({
-    receipts: { type: "array", maxItems: 50, items: runReceiptShapeV1 },
+    receipts: { type: "array", maxItems: 50, items: {
+      oneOf: [...runReceiptShapeV1.oneOf, closedObject(acceptedInvoice), closedObject(acceptedWebRead)],
+    } },
     next_cursor: nullable(cursor),
   })),
   createOrder: versioned("rest-create-order", closedObject({ pack: orderPack })),

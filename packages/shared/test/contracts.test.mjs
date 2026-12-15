@@ -176,7 +176,14 @@ test("receipt union preserves held amounts through success, expiry and redaction
     assert.equal(mcpOutput(receipt), true);
     assert.equal(validators.receipt(receipt), true);
     assert.equal(validateRunReceiptV1(receipt), true);
+    assert.equal(validators.usage({ receipts: [receipt], next_cursor: null }), true);
   }
+  const { result, result_expires_at, ...metadata } = accepted;
+  assert.equal(validators.usage({ receipts: [metadata], next_cursor: null }), true);
+  assert.equal(validators.usage({ receipts: [{ ...metadata, result }], next_cursor: null }), false);
+  assert.equal(validators.usage({ receipts: [{ ...metadata, result_expires_at }], next_cursor: null }), false);
+  assert.equal(validators.receipt(metadata), false);
+  assert.equal(mcpOutput(metadata), false);
   for (const receipt of [
     { ...activeReceipt, reserved_paise: 1000 },
     { ...activeReceipt, charged_paise: 1 },

@@ -1,0 +1,15 @@
+{
+    "run_id":  "20261214-065145-ec2db8e2",
+    "task":  "Milestone 1 completion: Address the remaining findings from .codex/evidence/20261214-060117-b627b66d/iter-3/eval-report.json and DECISIONS.md H08: 1) Prevent replacement of an open run\u0027s bound upload and verify its original ID and content HMAC survive a replacement attempt. 2) Create the purchase lot and post its funding move atomically, verifying that a payment role can replay funding without direct write access to lot balances. 3) Enforce unique receipt reason codes in PostgreSQL and bare hyphenated UUIDs (rejecting urn:uuid: prefixes) across REST and MCP schemas, with regression tests for duplicate codes and urn:uuid: inputs. 4) Run pnpm build, pnpm test (with POSTGRES_BIN active so migrations, non-owner RLS tenant reads, and SQL assertions run), and pnpm typecheck.",
+    "started_at":  "2026-12-14T06:51:45.9340749Z",
+    "finished_at":  "2026-12-14T07:03:58.8949285Z",
+    "exit_code":  1,
+    "final_verdict":  "error",
+    "iterations_run":  1,
+    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261214-065145-ec2db8e2",
+    "models":  {
+                   "coder":  "gpt-6.2-sol (medium)",
+                   "evaluator":  "gpt-6.2-astra (high)",
+                   "optimizer":  "gpt-6.2-astra (high)"
+               }
+}

@@ -1,0 +1,15 @@
+{
+    "run_id":  "20261214-132436-d20f9060",
+    "task":  "Milestone 2: Implement apps/api (Hono REST v1 and Streamable HTTP MCP server exposing search_tools, call_tool, get_balance) backed by PostgreSQL (db/migrations/001_initial.sql) and @agent-store/shared. Include: 1) API key authentication (prefix + keyed HMAC digest, constant-time verify, scopes, tool allowlists, per-call/daily caps). 2) Admission \u0026 reserve transaction (canonical digest check, idempotency replay/409 conflict before new-run checks, FIFO lot holds, Asia/Kolkata daily caps, job enqueue, 202 reply). 3) Trusted coordinator finaliser (capture verified units, release remainder, convert spend_days, terminalise receipt, encrypt/store bounded result, 24h expiry) and 5-second overdue-hold sweeper. 4) Comprehensive integration tests in apps/api against a fresh PostgreSQL cluster (including 100 distinct 50-paise or 4x250-paise concurrency race, 100x idempotency retry across REST+MCP, 409 conflict, midnight rollover, and cross-account isolation). Add build/test/typecheck scripts to apps/api/package.json so root gates run them.",
+    "started_at":  "2026-12-14T13:24:36.4473505Z",
+    "finished_at":  "2026-12-14T14:04:07.0003646Z",
+    "exit_code":  1,
+    "final_verdict":  "revise",
+    "iterations_run":  2,
+    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261214-132436-d20f9060",
+    "models":  {
+                   "coder":  "gpt-6.2-sol (medium)",
+                   "evaluator":  "gpt-6.2-astra (high)",
+                   "optimizer":  "gpt-6.2-astra (high)"
+               }
+}
