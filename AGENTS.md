@@ -13,7 +13,9 @@ pnpm test
 pnpm typecheck
 ```
 
-Build emits the shared TypeScript package. Typecheck runs the compiler with no emit. Tests exercise the shared contracts and the PowerShell workflow with local stand-ins for Codex and pnpm. Add each implemented workspace's build, test and typecheck scripts to its manifest. Include Python worker checks in the root gates when worker code lands. Pilot release tests in the specification apply as their features land.
+Build emits the shared TypeScript package. Typecheck runs the compiler with no emit. Tests exercise the shared contracts and the PowerShell workflow with local stand-ins for Codex and pnpm. Add each implemented workspace's build, test and typecheck scripts to its manifest. Pilot release tests in the specification apply as their features land.
+
+Before running the root gates or starting a cycle, install the pinned invoice requirements into the Python 3.13 interpreter the runner will use. Set `INVOICE_PYTHON` to its absolute path if needed. Set `INVOICE_TESSDATA` in the same shell to the directory containing the pinned `eng.traineddata`. The worker checks its digest during OCR. [Worker setup and dependency pins](workers/invoice/README.md)
 
 Before running `pnpm test` or starting the three-agent cycle, put PostgreSQL's `initdb`, `pg_ctl` and `psql` on `PATH`, or set `$env:POSTGRES_BIN` to the directory containing all three executables. The test runner starts a temporary local cluster, applies the ordered migrations to a fresh database and executes the SQL assertions in `db/tests`. Include the database output in the test log and propagate setup, migration and assertion failures to the root exit code. Exercise tenant read policies under a non-owner role subject to row-level security. Verify that the role can read its own receipts and results and sees no rows for another account.
 
@@ -28,7 +30,7 @@ Use `apps/api` for Hono REST and Streamable HTTP MCP, `apps/web` for the Next.js
 - Trusted finalisation locks and rechecks open state, epoch, lease, freeze and deadline. In one commit store the accepted encrypted result, capture verified units, release the remainder to the held lots, convert both budgets on the original IST date and terminalise the job/receipt. Failures, timeouts, unsupported inputs and `needs_review` capture zero. Terminal charge + release = original hold. Reject stale completions. Sweep overdue holds every 5 seconds.
 - Lock account, key if applicable, run, scope-ordered spend rows, FIFO lots, then job. Release lease-only locks before taking money locks. Cap reductions honour open holds. Revocation/security freeze fences and releases affected work. Refunds use unreserved credit from the specific purchase. Reconcile accounts, lots, budgets, receipts, PA settlements and bank daily. Freeze affected spend on the first unexplained paisa.
 - Unique `(account_id,key_id,idempotency_key)` across REST/MCP. Authenticate receipt access, compare keyed canonical tool/version/ceiling/payload digest **before** new-run checks. Exact retry replays the same run for free, changed digest returns 409. Preserve the tombstone for the pilot account's lifetime. Result deletion/expiry, disconnect and transport changes cannot authorise another charge.
-- Charge 250 paise per verified physical invoice page only when the whole supported document passes the closed schema, source-evidence and exact accounting gates. No partial billing. Web capture requires an authorised, useful main document passing the content gate. Treat inputs and results as untrusted data. Workers have no ledger, merchant or infrastructure credentials.
+- Charge 250 paise per verified physical invoice page only when the whole supported document passes the closed schema, source-evidence and exact accounting gates. Before capture, the trusted verifier independently recomputes the monetary comparisons and requires every critical check to pass. No partial billing. Web capture requires an authorised, useful main document passing the content gate. Treat inputs and results as untrusted data. Workers have no ledger, merchant or infrastructure credentials.
 
 ## Indian payments, tax and privacy
 
@@ -39,6 +41,8 @@ Use `apps/api` for Hono REST and Streamable HTTP MCP, `apps/web` for the Next.js
 - India-region data and security logs are a pilot choice. Counsel confirms phased DPDP duties and any transfer/sector rules at launch. Maintain applicable CERT-In logs for 180 days and exercise six-hour reporting for covered incidents. Escalate to the fiduciary immediately and rehearse forthcoming DPDP notices and the 72-hour detailed Board report.
 
 ## Three-agent cycle
+
+For Milestone 3, retain and link the OCR, hosted settlement and PostgreSQL test output in the Coder handoff. Link the full reviewed test log at `iter-<n>/check-test.log` because the 40-line tail can contain only the final SQL assertions. Preserve the reviewed logs when collecting post-Optimizer checks. Record Windows dev-host completion when all three gates pass. Record a skipped local Kata probe and link the live Linux release-host probe output when available.
 
 ```powershell
 powershell.exe -NoProfile -File .\.codex\run-cycle.ps1 -Task "Implement the agreed acceptance criteria"

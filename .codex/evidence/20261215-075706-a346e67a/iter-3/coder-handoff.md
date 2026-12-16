@@ -1,0 +1,5 @@
+Implemented the iteration 3 fixes. The worker rejects reverse-charge declarations in notes and concatenated PNGs. The API independently recomputes invoice totals and line taxes with exact arithmetic, and requires every critical check to pass before capture. Added receipt regressions for full release on rejected inputs and normal capture for the inert prompt fixture. Fixture servers now clear inherited Kata settings.
+
+Direct TypeScript build and typecheck passed. The Node suites passed 25 tests, including simulated guest removal before the next tenant ran. The live Kata probe was skipped.
+
+Milestone 3 remains open. All three root gates stopped because Corepack could not fetch pinned pnpm. Python 3.13 and its pinned OCR dependencies were unavailable, and PostgreSQL’s `pg_ctl` could not start a cluster inside the Windows sandbox. Automatic approval review rejected the requests to provision the runtimes and run PostgreSQL outside the sandbox. The Python fixtures, hosted receipts, SQL assertions, and live Kata probe still need verification. The completion entry in `DECISIONS.md` remains pending with the Optimizer.

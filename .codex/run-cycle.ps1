@@ -47,15 +47,19 @@ function Invoke-Role([string] $Role, [string] $Context) {
     return $message
 }
 
-function Invoke-Checks {
+function Invoke-Checks([string] $LogDir = '') {
     foreach ($name in 'build', 'test', 'typecheck') {
         Write-Host "Checking pnpm $name"
         # Windows PowerShell wraps native stderr in ErrorRecord when redirecting it.
         $ErrorActionPreference = 'Continue'
-        $tail = @(& $pnpm $name 2>&1 | Select-Object -Last 40)
+        $all = @(& $pnpm $name 2>&1 | ForEach-Object { [string] $_ })
         $code = $LASTEXITCODE
         $ErrorActionPreference = 'Stop'
-        $log = ($tail | ForEach-Object { [string] $_ }) -join "`n"
+        if ($LogDir) {
+            Write-EvidenceText (Join-Path $LogDir "check-$name.log") ($all -join "`n")
+        }
+        $tail = @($all | Select-Object -Last 40)
+        $log = $tail -join "`n"
         if ($log.Length -gt 5000) { $log = $log.Substring($log.Length - 5000) }
         [pscustomobject]@{ command = "pnpm $name"; exit_code = $code; output_tail = $log }
     }
@@ -141,10 +145,10 @@ try {
         [IO.File]::Delete($reportPath)
         $handoff = Invoke-Role 'coder' $feedback
         Write-EvidenceText (Join-Path $iterDir 'coder-handoff.md') $handoff
-        $checks = @(Invoke-Checks)
+        $checks = @(Invoke-Checks $iterDir)
         $evidence = ConvertTo-Json -InputObject $checks -Depth 4
         Write-EvidenceText (Join-Path $iterDir 'checks.json') $evidence
-        $reply = Invoke-Role 'evaluator' "Coder handoff:`n$handoff`nVerified command results:`n$evidence"
+        $reply = Invoke-Role 'evaluator' "Coder handoff:`n$handoff`nVerified command results:`n$evidence`nFull command logs for this iteration are saved in: $iterDir"
         $review = Read-Review $reply
         $report = [ordered]@{ iteration = $iteration; verdict = $review.verdict; summary = $review.summary
             findings = $review.findings; checks = $checks; post_optimizer_checks = @() }
@@ -154,7 +158,7 @@ try {
         $next = Invoke-Role 'optimizer' "Read the current evaluation at .codex/eval-report.json."
         Write-EvidenceText (Join-Path $iterDir 'optimizer-handoff.md') $next
         if ($report.verdict -eq 'pass') {
-            $report.post_optimizer_checks = @(Invoke-Checks)
+            $report.post_optimizer_checks = @(Invoke-Checks (Join-Path $iterDir 'post-optimizer'))
             Require-PassingChecks $report $report.post_optimizer_checks
             Publish-Report $report
             Write-EvidenceText (Join-Path $iterDir 'post-optimizer-checks.json') (ConvertTo-Json -InputObject $report.post_optimizer_checks -Depth 4)

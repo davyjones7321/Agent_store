@@ -1,0 +1,30 @@
+{
+    "iteration":  2,
+    "verdict":  "revise",
+    "summary":  "The harness recorded exit 0 for `pnpm build`, `pnpm test` and `pnpm typecheck`, including the OCR suite, hosted receipt tests and final PostgreSQL assertions. The trusted verifier checks both parties’ GSTIN checksums and state prefixes. Milestone 3 remains open because explicit RCM notes can still reach billing and the live Kata isolation probe lacks passing evidence.",
+    "findings":  [
+                     "`workers/invoice/extract.py:93` still discards affirmative RCM notes it does not recognize. On the valid invoice fixture, `Note: RCM applicable.` and `Note: This supply is subject to RCM.` both passed `map_invoice` and `verify_source`. Recognize these declarations before discarding notes, preserve acceptance of `Note: RCM: No`, and add a hosted regression requiring `unsupported`, zero capture, release of all 1,250 paise and no `run_results` row.",
+                     "`apps/api/test/invoice-worker.test.mjs` skips the live Kata probe when `INVOICE_KATA_PROBE_IMAGE` is unset. The focused log records that skip, and the harness evidence contains no passing live result. Run the probe on the configured Kata host and retain output showing the descendant was running before timeout, the guest was removed and the next tenant received clean scratch.",
+                     "`DECISIONS.md:139` still lists Milestone 3 as incomplete. After closing the RCM and isolation findings, append a completion entry linking the green gates, hosted settlement and live Kata evidence. Retain the OCR and receipt output alongside the final SQL output, since the current `checks.json` test tail contains only SQL."
+                 ],
+    "checks":  [
+                   {
+                       "command":  "pnpm build",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\nScope: 3 of 4 workspace projects\nworkers/invoice build$ node python.mjs --check\npackages/shared build$ tsc -p tsconfig.json\nworkers/invoice build: Done\npackages/shared build: Done\napps/api build$ tsc -p tsconfig.json\napps/api build: Done"
+                   },
+                   {
+                       "command":  "pnpm test",
+                       "exit_code":  0,
+                       "output_tail":  "SET\n set_config \n------------\n \n(1 row)\n\n              account_id              |              upload_id               |                              object_version                               \n--------------------------------------+--------------------------------------+---------------------------------------------------------------------------\n 8e7125ca-ba55-4ed3-be01-22f24467fd4d | f653b047-5c0a-4102-b3cb-7b3c4bef9a4d | 0db16b57-30ff-4540-9385-0f5a380bcba0:17050c31-6706-4876-aac3-9173516943c5\n(1 row)\n\n coordinator_finish_upload_purge \n---------------------------------\n \n(1 row)\n\n              set_config              \n--------------------------------------\n 8e7125ca-ba55-4ed3-be01-22f24467fd4d\n(1 row)\n\nSET CONSTRAINTS\n coordinator_prepare_upload_purge \n----------------------------------\n t\n(1 row)\n\nSET CONSTRAINTS\n coordinator_finish_upload_purge \n---------------------------------\n \n(1 row)\n\nRESET\nDO\nROLLBACK\nPostgreSQL v1 terminal outcome compatibility\n[\"accepted\",\"needs_review\",\"unsupported\",\"blocked\",\"no_content\",\"failed\",\"cancelled\",\"timed_out\"]\nwaiting for server to shut down..... done\nserver stopped"
+                   },
+                   {
+                       "command":  "pnpm typecheck",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\nScope: 3 of 4 workspace projects\nworkers/invoice typecheck$ node python.mjs --check\npackages/shared typecheck$ tsc -p tsconfig.json --noEmit\nworkers/invoice typecheck: Done\npackages/shared typecheck: Done\napps/api typecheck$ tsc -p tsconfig.json --noEmit\napps/api typecheck: Done"
+                   }
+               ],
+    "post_optimizer_checks":  [
+
+                              ]
+}

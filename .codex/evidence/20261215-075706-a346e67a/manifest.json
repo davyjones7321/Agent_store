@@ -1,0 +1,15 @@
+{
+    "run_id":  "20261215-075706-a346e67a",
+    "task":  "Milestone 3: Implement workers/invoice (Python 3.13 offline GST invoice extractor for in.gst_invoice.extract v1 per evaluation-and-spec-1.md sections 2, 4, and 7) and wire its adapter into apps/api. Include: 1) Magic-byte and parser validation (1-5 page PDF or single-frame PNG/JPEG up to 5 MiB; reject encrypted, JS/embedded-action, multiframe, or \u003e5 page inputs with unsupported at zero charge). 2) Offline text/coordinate extraction, normalised [0,1] bounding-box evidence, exact Decimal GST math and GSTIN checksum/state-code checks (1-paisa tolerance, needs_review on math mismatch or missing evidence at zero charge), and output validated against packages/shared invoice-v1 schema. 3) Isolated worker invocation from apps/api with strict timeout and size caps. 4) Fabricated PDF/PNG test fixtures (including 1-page, 3-page under max_pages=5, math mismatch, unsupported/6-page, and inert prompt-injection text) plus Python unit tests wired into the root pnpm test gate. Ensure pnpm build, pnpm test (with POSTGRES_BIN), and pnpm typecheck all exit 0, and record Milestone 3 completion in DECISIONS.md.",
+    "started_at":  "2026-12-15T07:57:06.4250307Z",
+    "finished_at":  "2026-12-15T08:42:38.2225215Z",
+    "exit_code":  1,
+    "final_verdict":  "revise",
+    "iterations_run":  3,
+    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261215-075706-a346e67a",
+    "models":  {
+                   "coder":  "gpt-6.2-sol (medium)",
+                   "evaluator":  "gpt-6.2-astra (high)",
+                   "optimizer":  "gpt-6.2-astra (high)"
+               }
+}

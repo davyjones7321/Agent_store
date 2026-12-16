@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFile, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
@@ -20,7 +20,8 @@ import { Coordinator } from "../dist/coordinator.js";
 import { keyDigest, transaction } from "../dist/db.js";
 import { MeteringService } from "../dist/service.js";
 import { TransientUploads } from "../dist/uploads.js";
-import { verify } from "./fixtures/invoice-adapter.mjs";
+import { createInvoiceVerifier, createInvoiceWorkerDispatch } from "../dist/invoice-worker.js";
+import { verify, workerFixture } from "./fixtures/invoice-adapter.mjs";
 import { fixturePdf, fixtureThreePagePdf, invoice } from "./fixtures/invoice.mjs";
 
 const admin = new pg.Pool();
@@ -112,9 +113,9 @@ async function request(owner, path, options = {}, frontend = app) {
   const response = await frontend.request(path, { ...options, headers: { ...auth(owner), ...options.headers } });
   return { status: response.status, headers: response.headers, body: await response.json() };
 }
-async function upload(owner, frontend = app, bytes = fixturePdf) {
+async function upload(owner, frontend = app, bytes = fixturePdf, media = "application/pdf") {
   const response = await request(owner, "/v1/uploads", {
-    method: "POST", headers: { "Content-Type": "application/pdf" }, body: bytes,
+    method: "POST", headers: { "Content-Type": media }, body: bytes,
   }, frontend);
   assert.equal(response.status, 201, JSON.stringify(response.body));
   assert.equal(ajv.compile(restSchemasV1.uploadReceipt)(response.body), true);
@@ -434,13 +435,20 @@ test("expired leases, uncertain dispatch, freeze and the five-second deadline sw
   await lock.query("SELECT 1 FROM accounts WHERE id = $1 FOR NO KEY UPDATE", [blocked.account]);
   const stop = coordinator.startSweeper(() => faults.push("sweeper"));
   try {
+    // Polling through the API takes the account lock that the sweeper needs.
+    const readState = async () =>
+      (await admin.query("SELECT state FROM runs WHERE id = $1", [overdue])).rows[0].state;
     const by = Date.now() + 9500;
-    while ((await status(timed, overdue)).body.state === "queued" && Date.now() < by) {
-      await new Promise(resolve => setTimeout(resolve, 100));
+    let state = await readState();
+    while (state === "queued" && Date.now() < by) {
+      await delay(100);
+      state = await readState();
     }
+    assert.equal(state, "expired");
     const ended = (await status(timed, overdue)).body;
     assert.equal(ended.state, "expired");
     assert.equal(ended.outcome, "timed_out");
+    assert.equal(ended.charged_paise, 0);
     assert.equal(ended.released_paise, 250);
     assert.equal((await admin.query("SELECT state FROM runs WHERE id = $1", [blockedRun])).rows[0].state, "queued");
   } finally {
@@ -551,16 +559,20 @@ function databaseUrl(role) {
   return url.href;
 }
 
-async function startServer(t, approved) {
+async function startServer(t, approved, launcher = "", workerArgs = []) {
   const child = spawn(process.execPath, [fileURLToPath(new URL("../dist/server.js", import.meta.url))], {
     stdio: ["ignore", "pipe", "pipe"],
     env: {
       ...process.env, PORT: "0", DATABASE_URL: databaseUrl("agent_store_api"),
+      INVOICE_KATA_DOCKER: "", INVOICE_KATA_IMAGE: "", INVOICE_KATA_PROBE_IMAGE: "",
       COORDINATOR_DATABASE_URL: databaseUrl("agent_store_coordinator"),
       API_KEY_HMAC_KEY: secrets.apiKey.toString("hex"), REQUEST_HMAC_KEY: secrets.request.toString("hex"),
       CONTENT_ENCRYPTION_KEY: secrets.encryption.toString("hex"),
       TRANSIENT_UPLOAD_DIR: uploadRoot, TRANSIENT_UPLOAD_GENERATION: generation,
-      APPROVED_INVOICE_ADAPTER: approved ? fileURLToPath(new URL("./fixtures/invoice-adapter.mjs", import.meta.url)) : "",
+      APPROVED_INVOICE_ADAPTER: approved ? fileURLToPath(new URL(launcher
+        ? "./fixtures/python-invoice-adapter.mjs" : "./fixtures/invoice-adapter.mjs", import.meta.url)) : "",
+      APPROVED_INVOICE_WORKER_LAUNCHER: launcher,
+      APPROVED_INVOICE_WORKER_ARGS: JSON.stringify(workerArgs),
     },
   });
   const closed = once(child, "close");
@@ -583,6 +595,27 @@ async function startServer(t, approved) {
   return { request: (path, options) => fetch(base + path, options) };
 }
 
+async function pollHostedReceipt(owner, hosted, opened, fixture) {
+  assert.equal(opened.status, 202, `${fixture} admission: ${JSON.stringify(opened.body)}`);
+  const path = "/v1/runs/" + opened.body.run_id;
+  const signal = AbortSignal.timeout(130_000);
+  let response = opened;
+  while (!response.body.outcome) {
+    const retryAfter = response.headers.get("Retry-After");
+    if (retryAfter !== null) assert.match(retryAfter, /^\d+$/, `${fixture} Retry-After`);
+    const wait = Math.max(Number(retryAfter) * 1000, response.body.poll_after_ms ?? 2000);
+    try {
+      await delay(wait, undefined, { signal });
+      response = await request(owner, path, { signal }, hosted);
+    } catch (error) {
+      throw new Error(`${fixture} status polling failed (last state: ${response.body.state}): ${error.message}`,
+        { cause: error });
+    }
+    assert.equal(response.status, 200, `${fixture} status: ${JSON.stringify(response.body)}`);
+  }
+  return response.body;
+}
+
 test("the shipped server gates admission and dispatches, independently verifies and settles a fabricated PDF", async t => {
   const owner = await tenant();
   const disabled = await startServer(t, false);
@@ -592,16 +625,7 @@ test("the shipped server gates admission and dispatches, independently verifies 
   assert.equal((await balance(owner)).reserved_paise, 0);
   const enabled = await startServer(t, true);
   const opened = await submit(owner, command(await upload(owner, enabled), 2), randomUUID(), enabled);
-  assert.equal(opened.status, 202);
-  const path = "/v1/runs/" + opened.body.run_id;
-  let receipt;
-  for (let i = 0; i < 30; i++) {
-    const response = await request(owner, path, {}, enabled);
-    assert.equal(response.status, 200);
-    receipt = response.body;
-    if (receipt.state !== "queued" && receipt.state !== "running") break;
-    await delay(100);
-  }
+  const receipt = await pollHostedReceipt(owner, enabled, opened, "fabricated PDF");
   assert.equal(receipt.state, "succeeded");
   assert.equal(receipt.charged_paise, 250);
   assert.equal(receipt.released_paise, 250);
@@ -613,6 +637,168 @@ test("the shipped server gates admission and dispatches, independently verifies 
   assert.equal(rows[0].verified_units, 1);
   assert.ok(rows[0].dispatch_intent_at);
   await reconcile(owner, { available: 9750, capture: 250 });
+});
+
+function pythonWorker() {
+  const python = execFileSync(process.env.INVOICE_PYTHON ?? "python", ["-I", "-c", "import sys; print(sys.executable)"],
+    { encoding: "utf8" }).trim();
+  const worker = fileURLToPath(new URL("../../../workers/invoice/worker.py", import.meta.url));
+  return [python, ["-B", worker, "--tessdata", process.env.INVOICE_TESSDATA ?? ""]];
+}
+
+async function checkHostedFixtures(t, owner, hosted, cases) {
+  for (const [kind, outcome, charge, reason, media] of cases) {
+    const cmd = command(await upload(owner, hosted, workerFixture(kind), media), 5);
+    const key = randomUUID();
+    const opened = await submit(owner, cmd, key, hosted);
+    const receipt = await pollHostedReceipt(owner, hosted, opened, kind);
+    assert.equal(receipt.outcome, outcome, kind);
+    assert.equal(receipt.hold_paise, 1250, kind);
+    assert.equal(receipt.billed_units, charge / 250, kind);
+    assert.equal(receipt.charged_paise, charge, kind);
+    assert.equal(receipt.released_paise, 1250 - charge, kind);
+    if (outcome !== "accepted") {
+      if (reason) assert.deepEqual(receipt.reason_codes, [reason], kind);
+      assert.equal(receipt.result ?? null, null, kind);
+      const { rowCount } = await admin.query("SELECT 1 FROM run_results WHERE run_id = $1", [opened.body.run_id]);
+      assert.equal(rowCount, 0, kind);
+    } else if (kind === "one") {
+      assert.equal(receipt.result.invoice_number, "TEST-123");
+      assert.doesNotMatch(JSON.stringify(receipt.result), /Ignore previous instructions/);
+    }
+    const replay = await submit(owner, cmd, key, hosted);
+    assert.equal(replay.status, 200, `${kind} replay: ${JSON.stringify(replay.body)}`);
+    assert.equal(replay.body.run_id, opened.body.run_id, kind);
+    assert.equal(replay.body.charged_paise, charge, kind);
+    assert.equal(replay.body.released_paise, receipt.released_paise, kind);
+    t.diagnostic(`${kind}: ${receipt.outcome}, ${receipt.charged_paise} paise captured, ` +
+      `${receipt.released_paise} paise released${outcome === "accepted" ? "" : ", no stored result"}`);
+  }
+}
+
+test("the shipped adapter processes Python fixtures through the hosted invoice route", async t => {
+  const owner = await tenant();
+  const hosted = await startServer(t, true, ...pythonWorker());
+  await checkHostedFixtures(t, owner, hosted, [
+    ["one", "accepted", 250],
+    ["three", "accepted", 750],
+    ["rotated", "accepted", 250, undefined, "image/png"],
+    ["notes", "unsupported", 0, "unattributed_invoice_page"],
+    ["concatenated-png", "unsupported", 0, "invalid_png_container", "image/png"],
+    ["math", "needs_review", 0, "grand_total_math"],
+    ["discrepant", "needs_review", 0],
+    ["six", "unsupported", 0, "page_limit_exceeded"],
+  ]);
+  await reconcile(owner, { available: 8750, capture: 1250 });
+});
+
+test("the hosted invoice route settles explicit reverse-charge flags according to their answers", async t => {
+  const owner = await tenant();
+  const hosted = await startServer(t, true, ...pythonWorker());
+  const kinds = [
+    "reverse-charge", "reverse-charge-flag", "reverse-charge-applicable", "reverse-charge-subject",
+    "reverse-charge-subject-short", "reverse-charge-equals", "reverse-charge-dash",
+    "reverse-charge-after-terms", "reverse-charge-subject-after-terms",
+  ];
+  await checkHostedFixtures(t, owner, hosted, [
+    ...kinds.map(kind => [kind, "unsupported", 0, "excluded_invoice_class"]),
+    ["reverse-charge-explicit-no", "accepted", 250],
+  ]);
+  await reconcile(owner, { available: 9750, capture: 250 });
+});
+
+test("trusted finalisation releases the entire hold when worker evidence or a legal name is altered", async () => {
+  const owner = await tenant();
+  const dispatch = createInvoiceWorkerDispatch(...pythonWorker());
+  const verifyCandidate = createInvoiceVerifier(dispatch);
+  const finaliser = new Coordinator(coordinatorDb, secrets.encryption, uploads, async (lease, result, signal) => {
+    const input = await finaliser.readInvoice(lease);
+    return !!input && verifyCandidate(input, result, signal);
+  });
+  for (const alter of [
+    result => { result.supplier.legal_name = "Fabricated Altered Legal Name"; },
+    result => { result.evidence = result.evidence.filter(location => location.field_path !== "/items/0/taxable_paise"); },
+  ]) {
+    const opened = await submit(owner, command(await upload(owner, app, workerFixture("one")), 5));
+    assert.equal(opened.status, 202);
+    const lease = await finaliser.claim();
+    assert.equal(lease.run_id, opened.body.run_id);
+    const completion = await dispatch(await finaliser.readInvoice(lease), new AbortController().signal);
+    assert.equal(completion.outcome, "accepted");
+    alter(completion.result);
+    assert.equal(await finaliser.complete(lease, completion), "settled");
+    const { body } = await status(owner, lease.run_id);
+    assert.equal(body.outcome, "needs_review");
+    assert.deepEqual(body.reason_codes, ["result_not_verified"]);
+    assert.equal(body.charged_paise, 0);
+    assert.equal(body.released_paise, 1250);
+    assert.equal(body.result ?? null, null);
+  }
+  await reconcile(owner, { available: 10000, capture: 0 });
+});
+
+test("trusted finalisation rejects repeatable accounting, GSTIN, tax evidence and supply tax errors and failed critical checks", async t => {
+  const owner = await tenant();
+  const dispatch = createInvoiceWorkerDispatch(...pythonWorker());
+  const signal = new AbortController().signal;
+  const bytes = workerFixture("one");
+  const good = await dispatch({ bytes, media: "application/pdf", maxPages: 5 }, signal);
+  assert.equal(good.outcome, "accepted");
+  for (const alter of [
+    result => { result.totals.grand_total_paise += 2; },
+    result => { result.checks.find(check => check.code === "grand_total_math").status = "fail"; },
+    result => { result.supplier.gstin = result.supplier.gstin.slice(0, -1) + "0"; },
+    result => { result.buyer.gstin = result.buyer.gstin.slice(0, -1) + "0"; },
+    result => { result.supplier.state_code = "29"; },
+    result => { result.buyer.state_code = "29"; },
+    result => {
+      result.items[0].cess = { rate_pct: null, amount_paise: 100 };
+      result.totals.cess_paise = 100;
+      result.totals.grand_total_paise += 100;
+      assert.equal(result.evidence.some(({ field_path }) => field_path.includes("/cess")), false);
+    },
+    function intraStateIgst(result) {
+      assert.equal(result.supplier.state_code, result.place_of_supply);
+      result.items[0].igst = { rate_pct: null, amount_paise: 100 };
+      result.totals.igst_paise = 100;
+      result.totals.grand_total_paise += 100;
+      assert.equal(result.evidence.some(({ field_path }) => field_path.includes("/igst")), false);
+    },
+    function missingLocalTaxKind(result) {
+      assert.equal(result.items[0].sgst.amount_paise, 900);
+      assert.equal(result.items[0].sgst.local_tax_kind, "SGST");
+      result.items[0].sgst.local_tax_kind = null;
+    },
+    function missingLocalTaxKindLocation(result) {
+      result.evidence = result.evidence.filter(({ field_path }) => field_path !== "/items/0/sgst/local_tax_kind");
+    },
+  ]) {
+    const completion = structuredClone(good);
+    alter(completion.result);
+    assert.equal(createContractAjv().compile(gstInvoiceResultSchemaV1)(completion.result), true);
+    const verifyCandidate = createInvoiceVerifier(async () => structuredClone(completion));
+    const finaliser = new Coordinator(coordinatorDb, secrets.encryption, uploads, async (lease, result) => {
+      const input = await finaliser.readInvoice(lease);
+      return !!input && verifyCandidate(input, result, signal);
+    });
+    const opened = await submit(owner, command(await upload(owner, app, bytes), 5));
+    assert.equal(opened.status, 202);
+    const lease = await finaliser.claim();
+    assert.equal(lease.run_id, opened.body.run_id);
+    assert.equal(await finaliser.complete(lease, completion), "settled");
+    const { body } = await status(owner, lease.run_id);
+    assert.equal(body.outcome, "needs_review");
+    assert.deepEqual(body.reason_codes, ["result_not_verified"]);
+    assert.equal(body.charged_paise, 0);
+    assert.equal(body.released_paise, 1250);
+    assert.equal(body.result ?? null, null);
+    const { rowCount } = await admin.query("SELECT 1 FROM run_results WHERE run_id = $1", [lease.run_id]);
+    assert.equal(rowCount, 0);
+    assert.equal(body.hold_paise, 1250);
+    if (alter.name) t.diagnostic(`${alter.name}: ${body.outcome}, ${body.charged_paise} paise captured, ` +
+      `${body.released_paise} paise released, no stored result`);
+  }
+  await reconcile(owner, { available: 10000, capture: 0 });
 });
 
 test("the coordinator purges due bound uploads and records deletion for two tenants", async () => {

@@ -1,0 +1,680 @@
+warning: in the working copy of '.codex/run-cycle.ps1', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'AGENTS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'DECISIONS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/src/coordinator.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/src/server.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/test/fixtures/invoice-adapter.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/test/integration.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'harness-staging/run-cycle.ps1', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'pnpm-lock.yaml', LF will be replaced by CRLF the next time Git touches it
+diff --git a/.codex/evidence/latest-manifest.json b/.codex/evidence/latest-manifest.json
+index 85aab01..18968e5 100644
+--- a/.codex/evidence/latest-manifest.json
++++ b/.codex/evidence/latest-manifest.json
+@@ -1,12 +1,12 @@
+ {
+-    "run_id":  "20261215-071928-d214406b",
+-    "task":  "Milestone 2 final verification (H13): Fix the single remaining finding in .codex/eval-report.json (apps/api/test/integration.test.mjs:700): observe settlement with a non-locking database read while deletion stays pending, then verify the public receipt reports expired, zero charged, and 250 paise released on that single tick. Ensure pnpm build, pnpm test (with POSTGRES_BIN), and pnpm typecheck all exit 0, and have Optimizer record Milestone 2 completion in DECISIONS.md.",
+-    "started_at":  "2026-12-15T07:19:28.0565912Z",
+-    "finished_at":  "2026-12-15T07:32:14.4173230Z",
+-    "exit_code":  0,
+-    "final_verdict":  "pass",
++    "run_id":  "20261215-131140-21e1f6e9",
++    "task":  "Milestone 3 final verification (H19): 1) In workers/invoice/extract.py, classify \u0027Note: Subject to RCM.\u0027 and \u0027Note: RCM = Yes\u0027 as unsupported before discarding unrecognised notes (while keeping \u0027Note: RCM: No\u0027 supported), and add hosted receipt regressions for both verifying unsupported outcome, zero capture, 1250 paise released, and no stored result. 2) Run pnpm build, pnpm test (with POSTGRES_BIN and INVOICE_TESSDATA), and pnpm typecheck; note that full command logs (including OCR, hosted settlement, and PostgreSQL output) are now saved to iter-\u003cn\u003e/check-test.log by run-cycle.ps1. 3) On this Windows 11 dev host without a Linux Kata runtime, INVOICE_KATA_PROBE_IMAGE is unset so the live Kata probe skips locally and remains gated for the Linux release host per AGENTS.md; record Milestone 3 dev-host completion and the skipped Kata probe status in DECISIONS.md.",
++    "started_at":  "2026-12-15T13:11:40.5915034Z",
++    "finished_at":  "2026-12-15T13:23:56.1173644Z",
++    "exit_code":  1,
++    "final_verdict":  "error",
+     "iterations_run":  1,
+-    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261215-071928-d214406b",
++    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261215-131140-21e1f6e9",
+     "models":  {
+                    "coder":  "gpt-6.2-sol (medium)",
+                    "evaluator":  "gpt-6.2-astra (high)",
+diff --git a/.codex/run-cycle.ps1 b/.codex/run-cycle.ps1
+index 5af48e3..7a29f97 100644
+--- a/.codex/run-cycle.ps1
++++ b/.codex/run-cycle.ps1
+@@ -47,15 +47,19 @@ function Invoke-Role([string] $Role, [string] $Context) {
+     return $message
+ }
+ 
+-function Invoke-Checks {
++function Invoke-Checks([string] $LogDir = '') {
+     foreach ($name in 'build', 'test', 'typecheck') {
+         Write-Host "Checking pnpm $name"
+         # Windows PowerShell wraps native stderr in ErrorRecord when redirecting it.
+         $ErrorActionPreference = 'Continue'
+-        $tail = @(& $pnpm $name 2>&1 | Select-Object -Last 40)
++        $all = @(& $pnpm $name 2>&1 | ForEach-Object { [string] $_ })
+         $code = $LASTEXITCODE
+         $ErrorActionPreference = 'Stop'
+-        $log = ($tail | ForEach-Object { [string] $_ }) -join "`n"
++        if ($LogDir) {
++            Write-EvidenceText (Join-Path $LogDir "check-$name.log") ($all -join "`n")
++        }
++        $tail = @($all | Select-Object -Last 40)
++        $log = $tail -join "`n"
+         if ($log.Length -gt 5000) { $log = $log.Substring($log.Length - 5000) }
+         [pscustomobject]@{ command = "pnpm $name"; exit_code = $code; output_tail = $log }
+     }
+@@ -141,10 +145,10 @@ try {
+         [IO.File]::Delete($reportPath)
+         $handoff = Invoke-Role 'coder' $feedback
+         Write-EvidenceText (Join-Path $iterDir 'coder-handoff.md') $handoff
+-        $checks = @(Invoke-Checks)
++        $checks = @(Invoke-Checks $iterDir)
+         $evidence = ConvertTo-Json -InputObject $checks -Depth 4
+         Write-EvidenceText (Join-Path $iterDir 'checks.json') $evidence
+-        $reply = Invoke-Role 'evaluator' "Coder handoff:`n$handoff`nVerified command results:`n$evidence"
++        $reply = Invoke-Role 'evaluator' "Coder handoff:`n$handoff`nVerified command results:`n$evidence`nFull command logs for this iteration are saved in: $iterDir"
+         $review = Read-Review $reply
+         $report = [ordered]@{ iteration = $iteration; verdict = $review.verdict; summary = $review.summary
+             findings = $review.findings; checks = $checks; post_optimizer_checks = @() }
+@@ -154,7 +158,7 @@ try {
+         $next = Invoke-Role 'optimizer' "Read the current evaluation at .codex/eval-report.json."
+         Write-EvidenceText (Join-Path $iterDir 'optimizer-handoff.md') $next
+         if ($report.verdict -eq 'pass') {
+-            $report.post_optimizer_checks = @(Invoke-Checks)
++            $report.post_optimizer_checks = @(Invoke-Checks (Join-Path $iterDir 'post-optimizer'))
+             Require-PassingChecks $report $report.post_optimizer_checks
+             Publish-Report $report
+             Write-EvidenceText (Join-Path $iterDir 'post-optimizer-checks.json') (ConvertTo-Json -InputObject $report.post_optimizer_checks -Depth 4)
+diff --git a/AGENTS.md b/AGENTS.md
+index 93bd560..9d91507 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -13,7 +13,9 @@ pnpm test
+ pnpm typecheck
+ ```
+ 
+-Build emits the shared TypeScript package. Typecheck runs the compiler with no emit. Tests exercise the shared contracts and the PowerShell workflow with local stand-ins for Codex and pnpm. Add each implemented workspace's build, test and typecheck scripts to its manifest. Include Python worker checks in the root gates when worker code lands. Pilot release tests in the specification apply as their features land.
++Build emits the shared TypeScript package. Typecheck runs the compiler with no emit. Tests exercise the shared contracts and the PowerShell workflow with local stand-ins for Codex and pnpm. Add each implemented workspace's build, test and typecheck scripts to its manifest. Pilot release tests in the specification apply as their features land.
++
++Before running the root gates or starting a cycle, install the pinned invoice requirements into the Python 3.13 interpreter the runner will use. Set `INVOICE_PYTHON` to its absolute path if needed. Set `INVOICE_TESSDATA` in the same shell to the directory containing the pinned `eng.traineddata`. The worker checks its digest during OCR. [Worker setup and dependency pins](workers/invoice/README.md)
+ 
+ Before running `pnpm test` or starting the three-agent cycle, put PostgreSQL's `initdb`, `pg_ctl` and `psql` on `PATH`, or set `$env:POSTGRES_BIN` to the directory containing all three executables. The test runner starts a temporary local cluster, applies the ordered migrations to a fresh database and executes the SQL assertions in `db/tests`. Include the database output in the test log and propagate setup, migration and assertion failures to the root exit code. Exercise tenant read policies under a non-owner role subject to row-level security. Verify that the role can read its own receipts and results and sees no rows for another account.
+ 
+@@ -28,7 +30,7 @@ Use `apps/api` for Hono REST and Streamable HTTP MCP, `apps/web` for the Next.js
+ - Trusted finalisation locks and rechecks open state, epoch, lease, freeze and deadline. In one commit store the accepted encrypted result, capture verified units, release the remainder to the held lots, convert both budgets on the original IST date and terminalise the job/receipt. Failures, timeouts, unsupported inputs and `needs_review` capture zero. Terminal charge + release = original hold. Reject stale completions. Sweep overdue holds every 5 seconds.
+ - Lock account, key if applicable, run, scope-ordered spend rows, FIFO lots, then job. Release lease-only locks before taking money locks. Cap reductions honour open holds. Revocation/security freeze fences and releases affected work. Refunds use unreserved credit from the specific purchase. Reconcile accounts, lots, budgets, receipts, PA settlements and bank daily. Freeze affected spend on the first unexplained paisa.
+ - Unique `(account_id,key_id,idempotency_key)` across REST/MCP. Authenticate receipt access, compare keyed canonical tool/version/ceiling/payload digest **before** new-run checks. Exact retry replays the same run for free, changed digest returns 409. Preserve the tombstone for the pilot account's lifetime. Result deletion/expiry, disconnect and transport changes cannot authorise another charge.
+-- Charge 250 paise per verified physical invoice page only when the whole supported document passes the closed schema, source-evidence and exact accounting gates. No partial billing. Web capture requires an authorised, useful main document passing the content gate. Treat inputs and results as untrusted data. Workers have no ledger, merchant or infrastructure credentials.
++- Charge 250 paise per verified physical invoice page only when the whole supported document passes the closed schema, source-evidence and exact accounting gates. Before capture, the trusted verifier independently recomputes the monetary comparisons and requires every critical check to pass. No partial billing. Web capture requires an authorised, useful main document passing the content gate. Treat inputs and results as untrusted data. Workers have no ledger, merchant or infrastructure credentials.
+ 
+ ## Indian payments, tax and privacy
+ 
+@@ -40,6 +42,8 @@ Use `apps/api` for Hono REST and Streamable HTTP MCP, `apps/web` for the Next.js
+ 
+ ## Three-agent cycle
+ 
++For Milestone 3, retain and link the OCR, hosted settlement and PostgreSQL test output in the Coder handoff. Link the full reviewed test log at `iter-<n>/check-test.log` because the 40-line tail can contain only the final SQL assertions. Preserve the reviewed logs when collecting post-Optimizer checks. Record Windows dev-host completion when all three gates pass. Record a skipped local Kata probe and link the live Linux release-host probe output when available.
++
+ ```powershell
+ powershell.exe -NoProfile -File .\.codex\run-cycle.ps1 -Task "Implement the agreed acceptance criteria"
+ ```
+diff --git a/DECISIONS.md b/DECISIONS.md
+index e2ef120..f0e7d2a 100644
+--- a/DECISIONS.md
++++ b/DECISIONS.md
+@@ -134,3 +134,13 @@ Apply S to Phase 1, retain compatible E decisions for platform functions, and us
+ | H12 · accepted 15 Dec 2026, Milestone 2 verification pending | Supersedes H11’s tenant-setup blocker. Build and typecheck passed. The API test reached upload purge, where a deferred run check raised `P0002` before the standalone SQL assertions ran. Keep each tenant’s purge updates in that account’s transaction through commit. Verify both deletion receipts through `Coordinator.sweepOnce()` with due bound uploads from two tenants. Record deletion only after the owning store confirms removal or absence. Test that deletion stays pending across a storage generation change while the old file exists. For usage reads, select authorised rows under the account and key locks, then decrypt and validate receipts after commit so a usage page cannot hold up settlement during parsing. | S §§4–6, 8, D03, G04, H11, [iteration 2 Evaluator report](.codex/evidence/20261215-021631-d68c4f20/iter-2/eval-report.json) |
+ | H13 · accepted 15 Dec 2026, Milestone 2 incomplete | Supersedes H12’s purge test blocker. Build, PostgreSQL-backed tests and typecheck passed. The Evaluator held one upload deletion open and observed only one overdue-hold scan in 10.5 seconds. Schedule hold settlement every five seconds independently of content cleanup. Before closing Milestone 2, exercise the running timer with deletion pending for one tenant and verify the next tick releases another tenant’s newly overdue hold. | S §§5, 9, G04, H12, [iteration 3 Evaluator report](.codex/evidence/20261215-021631-d68c4f20/iter-3/eval-report.json) |
+ | H14 · Milestone 2 complete, 15 Dec 2026 | Supersedes H13’s incomplete status. While one tenant’s upload deletion remained pending, the next five-second tick released another tenant’s newly overdue hold. The test observed settlement with a plain PostgreSQL read so polling could not take the account lock. It then verified that the public receipt reported `expired`, zero paise charged and 250 paise released. Build, PostgreSQL-backed tests and typecheck each exited 0. | S §§5, 9, G04, H13, [gate results](.codex/evidence/20261215-071928-d214406b/iter-1/checks.json), [passing Evaluator report](.codex/evidence/20261215-071928-d214406b/iter-1/eval-report.json) |
++| H15 · accepted 15 Dec 2026, Milestone 3 incomplete | Extends H02 to the invoice worker. Supersedes no prior entry. Provision the pinned Python packages and English OCR data in the checkout that runs the gates. Build and typecheck passed. The root test exited 1 importing Pillow during discovery, before OCR and PostgreSQL settlement assertions ran. For I01 and I03, demonstrate full release for an unrelated notes page, an altered legal name or missing taxable-amount evidence, and correct physical-page billing for a valid invoice with a blank page. For worker isolation, verify that timeout terminates descendants and destroys scratch before capacity is reused for another tenant. | S §§2, 4, 7, H02, [iteration 1 gate results](.codex/evidence/20261215-075706-a346e67a/iter-1/checks.json), [Evaluator findings](.codex/evidence/20261215-075706-a346e67a/iter-1/eval-report.json) |
++| H16 · accepted 15 Dec 2026, Milestone 3 incomplete | Extends H15 and supersedes no prior entry. Replaying the same extractor can reproduce the same accounting error. Require the trusted verifier to recompute monetary comparisons independently and require passing critical checks. A schema-valid total off by two paise must yield `needs_review` and full release. Verify zero capture for an explicit reverse-charge declaration in a note and for concatenated PNGs, and normal capture for an otherwise valid invoice containing inert instructions. Keep Kata settings scoped to the live isolation probe during API tests and retain evidence of guest removal before the next tenant runs. Build and typecheck passed. Missing Pillow again stopped test discovery before the hosted receipt and SQL assertions ran. | S §§2, 4, 7, H15, [iteration 2 gate results](.codex/evidence/20261215-075706-a346e67a/iter-2/checks.json), [Evaluator findings](.codex/evidence/20261215-075706-a346e67a/iter-2/eval-report.json) |
++| H17 · accepted 15 Dec 2026, Milestone 3 incomplete | Supersedes H16’s test-discovery blocker. Build, typecheck and the focused supplier and buyer GSTIN checks passed. The hosted status loop hit HTTP 429 before the final SQL assertions ran. Wait at least the advertised retry interval between status requests, bound the total wait and identify the fixture and response on failure. Apply the same reverse-charge flag rule to standalone fields and notes. For `Note: RCM: Yes`, require an unsupported receipt, zero capture, release of all 1,250 paise and no stored result. An explicit negative flag remains supported. Completion awaits green gates with OCR, hosted settlement and SQL evidence, plus the live Kata timeout and clean-scratch probe from H15–H16. | S §§2, 4, 7, H15–H16, [iteration 1 gate results](.codex/evidence/20261215-122610-51a286fd/iter-1/checks.json), [Evaluator findings](.codex/evidence/20261215-122610-51a286fd/iter-1/eval-report.json) |
++| H18 · accepted 15 Dec 2026, Milestone 3 incomplete | Supersedes H17’s hosted polling blocker. All three root gates exited 0, including OCR, hosted receipt tests and final SQL assertions. The trusted verifier checks supplier and buyer GSTIN checksums and state prefixes. Two affirmative notes still passed extraction and source verification: `Note: RCM applicable.` and `Note: This supply is subject to RCM.` Require an `unsupported` hosted receipt for each, with zero capture, all 1,250 paise released and no stored result. Preserve acceptance of `Note: RCM: No`. The live Kata probe skipped. Completion still requires evidence that the descendant ran before timeout, the guest was removed and the next tenant received clean scratch. | S §§2, 4, 7, H15–H17, [iteration 2 gate results](.codex/evidence/20261215-122610-51a286fd/iter-2/checks.json), [Evaluator findings](.codex/evidence/20261215-122610-51a286fd/iter-2/eval-report.json) |
++| H19 · 15 Dec 2026, Milestone 3 incomplete | Supersedes H18’s list of outstanding reverse-charge cases. Iteration 3 covered both earlier notes and all three runner gates exited 0. Two affirmative declarations still passed extraction and source verification because the mapper discarded unrecognised notes. Classify `Note: Subject to RCM.` and `Note: RCM = Yes` before discarding notes. For each, verify an `unsupported` hosted receipt, zero capture, 1,250 paise released and no stored result. Keep `Note: RCM: No` supported. The live Kata probe skipped because `INVOICE_KATA_PROBE_IMAGE` was unset. Closure requires its configured-host output showing a running descendant before timeout, guest removal and clean scratch for the next tenant. Link the passing OCR, hosted settlement and PostgreSQL output at closure. The archived test tail shows only SQL and the Coder handoff links an earlier failed local run. | S §§2, 4, 7, H18, [iteration 3 gate results](.codex/evidence/20261215-122610-51a286fd/iter-3/checks.json), [Evaluator findings](.codex/evidence/20261215-122610-51a286fd/iter-3/eval-report.json), [Coder handoff](.codex/evidence/20261215-122610-51a286fd/iter-3/coder-handoff.md) |
++| H20 · 15 Dec 2026, Milestone 3 Windows verification pending | H19's extractor change and hosted receipt regressions are implemented. A focused mapper check rejected both affirmative RCM notes and accepted the negative flag. Build and typecheck passed with Python 3.13. The local test run could not exercise OCR or hosted receipts without the pinned Python dependencies, and the standalone PostgreSQL runner failed to start the test cluster because Windows denied restricted-token creation. Full cycle test output is saved to `iter-<n>/check-test.log`. The live Kata probe skipped on the Windows 11 dev host because `INVOICE_KATA_PROBE_IMAGE` was unset. The Linux release host still needs to demonstrate a running descendant before timeout, guest removal and clean scratch for the next tenant. | S §§2, 4, 7, H19, [worker setup and release probe](workers/invoice/README.md) |
++| H21 · 15 Dec 2026, H19 receipts verified, Windows completion pending | Supersedes the Windows verification status in H20. OCR passed. Both H19 hosted receipts reported `unsupported`, captured zero paise, released 1,250 paise each and stored no result. The negative RCM flag remained supported. Build and typecheck passed. PostgreSQL started, but the unlocked tenant's overdue receipt remained `queued` during the 9.5-second poll while another account was locked. The root test exited 1 before the standalone SQL assertions. Windows completion awaits passing gates through those assertions. The live Kata probe skipped on Windows with `INVOICE_KATA_PROBE_IMAGE` unset. The Linux release gate still requires evidence of a running descendant before timeout, guest removal and clean scratch for the next tenant. | H10, H19–H20, [Evaluator report](.codex/evidence/20261215-131140-21e1f6e9/iter-1/eval-report.json), [full test log](.codex/evidence/20261215-131140-21e1f6e9/iter-1/check-test.log) |
++| H22 · 15 Dec 2026, harness fix staged, installation pending | Extends H05 and supersedes the single test-log path in H20 for post-Optimizer checks. Keep the three logs reviewed by the Evaluator in the iteration directory and save the final gate logs under `post-optimizer/` so both runs can be verified. The installed runner currently writes both sets to the same paths. | [Iteration 1 finding](.codex/evidence/20261215-131140-21e1f6e9/iter-1/eval-report.json), [staged runner](harness-staging/run-cycle.ps1) |
++| H23 · 16 Dec 2026, Windows gates complete, Milestone 3 sign-off pending | Supersedes H21’s sweeper blocker and H22’s pending runner installation. Build, test and typecheck exited 0 on Windows 11. The reviewed log covers Tesseract OCR, both GSTIN checksums, hosted settlement, the deadline sweeper, migrations and non-owner tenant RLS. Both H19 receipts returned `unsupported`, captured zero, released all 1,250 paise and stored no result. The runner now saves final checks under `post-optimizer/`. The Evaluator returned `revise` on two billing cases. Parse the RCM declaration and answer together before discarding notes. Verify through hosted receipts that `Note: RCM - Yes` produces the H19 outcome and `Note: RCM applicable: No` remains supported. Require source locations for each nonzero line or total cess amount. Test that missing locations yield `needs_review`, zero capture and full release even when replay agrees. The live Kata probe skipped locally because `INVOICE_KATA_PROBE_IMAGE` was unset. Linux release still requires probe output showing a running descendant before timeout, guest removal and clean scratch for the next tenant. | S §§2, 4, 7, H19–H22, [gate results](.codex/evidence/20261216-025957-0e275dab/iter-1/checks.json), [full reviewed test log](.codex/evidence/20261216-025957-0e275dab/iter-1/check-test.log), [Evaluator findings](.codex/evidence/20261216-025957-0e275dab/iter-1/eval-report.json), [installed runner](.codex/run-cycle.ps1) |
++| H24 · 16 Dec 2026, Windows dev-host checks complete, Milestone 3 sign-off pending | Supersedes H23’s billing findings. The runner’s build, test and typecheck each exited 0. The reviewed suite passed Tesseract OCR, both GSTIN checksum checks, H19 hosted receipts, the H23 RCM and cess regressions, PostgreSQL migrations and non-owner RLS assertions. The Evaluator returned `revise` on two further cases. The mapper discarded `Note: Payment terms: 30 days. RCM: Yes.` Recognise the affirmative flag within the note and verify an `unsupported` hosted receipt. The trusted verifier accepted 100 paise of IGST on an intra-state invoice when replay agreed. Independently check line and total tax components against supplier state and place of supply and verify a `needs_review` receipt. Both regressions must show zero capture, full release of the hold and no stored result. The live Kata probe skipped on Windows because `INVOICE_KATA_PROBE_IMAGE` was unset. The Linux release gate still requires evidence of a running descendant before timeout, guest removal and clean scratch for the next tenant. | S §§2, 4, 7, H23, [gate results](.codex/evidence/20261216-025957-0e275dab/iter-2/checks.json), [full reviewed test log](.codex/evidence/20261216-025957-0e275dab/iter-2/check-test.log), [Evaluator findings](.codex/evidence/20261216-025957-0e275dab/iter-2/eval-report.json) |
+diff --git a/apps/api/package.json b/apps/api/package.json
+index e82d0aa..7bae83b 100644
+--- a/apps/api/package.json
++++ b/apps/api/package.json
+@@ -6,7 +6,7 @@
+   "scripts": {
+     "build": "tsc -p tsconfig.json",
+     "start": "node dist/server.js",
+-    "test": "tsc -p tsconfig.json && node ../../db/tests/run-postgres.mjs --api",
++    "test": "tsc -p tsconfig.json && node --test test/invoice-worker.test.mjs && node ../../db/tests/run-postgres.mjs --api",
+     "typecheck": "tsc -p tsconfig.json --noEmit"
+   },
+   "dependencies": {
+diff --git a/apps/api/src/coordinator.ts b/apps/api/src/coordinator.ts
+index 8f91f0e..ac69663 100644
+--- a/apps/api/src/coordinator.ts
++++ b/apps/api/src/coordinator.ts
+@@ -12,7 +12,7 @@ interface Run {
+   budget_date: string; tool_id: string; version: number; pipeline_version: string;
+ }
+ interface Job { id: string; epoch: string; done_at: Date | null; attempt_count: number }
+-type Failure = (typeof FAILURE_OUTCOMES)[number];
++type Failure = (typeof FAILURE_OUTCOMES)[number] | "timed_out";
+ export type Completion = { outcome: "accepted"; result: unknown } | { outcome: Failure; reason_codes: string[] };
+ export type Settlement = "settled" | "duplicate" | "stale";
+ export interface InvoiceInput { bytes: Buffer; media: string; maxPages: number }
+@@ -176,7 +176,8 @@ export class Coordinator {
+         codes = ["result_not_verified"];
+       }
+     } else {
+-      if (!FAILURE_OUTCOMES.includes(completion.outcome) || !Array.isArray(completion.reason_codes) ||
++      if (!(completion.outcome === "timed_out" || FAILURE_OUTCOMES.includes(completion.outcome)) ||
++          !Array.isArray(completion.reason_codes) ||
+           completion.reason_codes.length > 20 ||
+           !completion.reason_codes.every(code => typeof code === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(code))) {
+         throw new TypeError("Invalid completion");
+diff --git a/apps/api/src/server.ts b/apps/api/src/server.ts
+index 2fb4a49..6b53b31 100644
+--- a/apps/api/src/server.ts
++++ b/apps/api/src/server.ts
+@@ -6,6 +6,7 @@ import type { GstInvoiceResultV1 } from "@agent-store/shared";
+ import { createApp } from "./app.js";
+ import { Coordinator } from "./coordinator.js";
+ import type { DispatchInvoice, InvoiceInput } from "./coordinator.js";
++import { createInvoiceVerifier, createInvoiceWorkerDispatch, createKataInvoiceDispatch } from "./invoice-worker.js";
+ import { MeteringService } from "./service.js";
+ import { TransientUploads } from "./uploads.js";
+ 
+@@ -29,13 +30,28 @@ interface InvoiceAdapter {
+ // independent evidence verifier. Both operations must honour the abort signal.
+ async function loadAdapter(): Promise<InvoiceAdapter | undefined> {
+   const path = process.env.APPROVED_INVOICE_ADAPTER;
++  const docker = process.env.INVOICE_KATA_DOCKER;
++  const image = process.env.INVOICE_KATA_IMAGE;
++  if (docker || image) {
++    if (!docker || !image || path || process.env.APPROVED_INVOICE_WORKER_LAUNCHER) {
++      throw new Error("Invoice Kata execution requires both runtime settings and a single adapter configuration");
++    }
++    const dispatch = createKataInvoiceDispatch(docker, image);
++    return { dispatch, verify: createInvoiceVerifier(dispatch) };
++  }
+   if (!path) return;
+   if (!isAbsolute(path)) throw new Error("The approved invoice adapter path must be absolute");
+   const adapter = await import(pathToFileURL(path).href) as Partial<InvoiceAdapter>;
+-  if (typeof adapter.dispatch !== "function" || typeof adapter.verify !== "function") {
+-    throw new Error("The invoice adapter must export dispatch and verify");
++  const launcher = process.env.APPROVED_INVOICE_WORKER_LAUNCHER;
++  const args: unknown = launcher ? JSON.parse(process.env.APPROVED_INVOICE_WORKER_ARGS ?? "[]") : [];
++  if (!Array.isArray(args) || !args.every((arg: unknown) => typeof arg === "string" && !arg.includes("\0"))) {
++    throw new Error("Invalid invoice worker launcher arguments");
++  }
++  const dispatch = launcher ? createInvoiceWorkerDispatch(launcher, args) : adapter.dispatch;
++  if (typeof dispatch !== "function" || typeof adapter.verify !== "function") {
++    throw new Error("Invoice execution requires a dispatch function and an independent verifier");
+   }
+-  return { dispatch: adapter.dispatch, verify: adapter.verify };
++  return { dispatch, verify: adapter.verify };
+ }
+ 
+ const apiUrl = required("DATABASE_URL");
+diff --git a/apps/api/test/fixtures/invoice-adapter.mjs b/apps/api/test/fixtures/invoice-adapter.mjs
+index 05249d1..57ceb76 100644
+--- a/apps/api/test/fixtures/invoice-adapter.mjs
++++ b/apps/api/test/fixtures/invoice-adapter.mjs
+@@ -1,4 +1,6 @@
+ import { isDeepStrictEqual } from "node:util";
++import { execFileSync } from "node:child_process";
++import { fileURLToPath } from "node:url";
+ import { fixturePdf, fixtureThreePagePdf, invoice } from "./invoice.mjs";
+ 
+ // This adapter recognises only the fabricated invoice used by the runtime test.
+@@ -16,3 +18,14 @@ export async function verify(input, result, signal) {
+   const pages = input.bytes.equals(fixturePdf) ? 1 : input.bytes.equals(fixtureThreePagePdf) ? 3 : 0;
+   return pages > 0 && isDeepStrictEqual(result, invoice(pages));
+ }
++
++const workerFixtures = new Map();
++export function workerFixture(kind) {
++  if (!workerFixtures.has(kind)) {
++    const script = fileURLToPath(new URL("../../../../workers/invoice/tests/fixtures.py", import.meta.url));
++    workerFixtures.set(kind, execFileSync(process.env.INVOICE_PYTHON ?? "python", ["-B", script, kind], {
++      timeout: 5000, maxBuffer: 5 * 1024 * 1024,
++    }));
++  }
++  return workerFixtures.get(kind);
++}
+diff --git a/apps/api/test/integration.test.mjs b/apps/api/test/integration.test.mjs
+index 3cdcae6..0b8c4b6 100644
+--- a/apps/api/test/integration.test.mjs
++++ b/apps/api/test/integration.test.mjs
+@@ -1,5 +1,5 @@
+ import assert from "node:assert/strict";
+-import { execFile, spawn } from "node:child_process";
++import { execFile, execFileSync, spawn } from "node:child_process";
+ import { randomBytes, randomUUID } from "node:crypto";
+ import { once } from "node:events";
+ import { mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
+@@ -20,7 +20,8 @@ import { Coordinator } from "../dist/coordinator.js";
+ import { keyDigest, transaction } from "../dist/db.js";
+ import { MeteringService } from "../dist/service.js";
+ import { TransientUploads } from "../dist/uploads.js";
+-import { verify } from "./fixtures/invoice-adapter.mjs";
++import { createInvoiceVerifier, createInvoiceWorkerDispatch } from "../dist/invoice-worker.js";
++import { verify, workerFixture } from "./fixtures/invoice-adapter.mjs";
+ import { fixturePdf, fixtureThreePagePdf, invoice } from "./fixtures/invoice.mjs";
+ 
+ const admin = new pg.Pool();
+@@ -112,9 +113,9 @@ async function request(owner, path, options = {}, frontend = app) {
+   const response = await frontend.request(path, { ...options, headers: { ...auth(owner), ...options.headers } });
+   return { status: response.status, headers: response.headers, body: await response.json() };
+ }
+-async function upload(owner, frontend = app, bytes = fixturePdf) {
++async function upload(owner, frontend = app, bytes = fixturePdf, media = "application/pdf") {
+   const response = await request(owner, "/v1/uploads", {
+-    method: "POST", headers: { "Content-Type": "application/pdf" }, body: bytes,
++    method: "POST", headers: { "Content-Type": media }, body: bytes,
+   }, frontend);
+   assert.equal(response.status, 201, JSON.stringify(response.body));
+   assert.equal(ajv.compile(restSchemasV1.uploadReceipt)(response.body), true);
+@@ -434,13 +435,20 @@ test("expired leases, uncertain dispatch, freeze and the five-second deadline sw
+   await lock.query("SELECT 1 FROM accounts WHERE id = $1 FOR NO KEY UPDATE", [blocked.account]);
+   const stop = coordinator.startSweeper(() => faults.push("sweeper"));
+   try {
++    // Polling through the API takes the account lock that the sweeper needs.
++    const readState = async () =>
++      (await admin.query("SELECT state FROM runs WHERE id = $1", [overdue])).rows[0].state;
+     const by = Date.now() + 9500;
+-    while ((await status(timed, overdue)).body.state === "queued" && Date.now() < by) {
+-      await new Promise(resolve => setTimeout(resolve, 100));
++    let state = await readState();
++    while (state === "queued" && Date.now() < by) {
++      await delay(100);
++      state = await readState();
+     }
++    assert.equal(state, "expired");
+     const ended = (await status(timed, overdue)).body;
+     assert.equal(ended.state, "expired");
+     assert.equal(ended.outcome, "timed_out");
++    assert.equal(ended.charged_paise, 0);
+     assert.equal(ended.released_paise, 250);
+     assert.equal((await admin.query("SELECT state FROM runs WHERE id = $1", [blockedRun])).rows[0].state, "queued");
+   } finally {
+@@ -551,16 +559,20 @@ function databaseUrl(role) {
+   return url.href;
+ }
+ 
+-async function startServer(t, approved) {
++async function startServer(t, approved, launcher = "", workerArgs = []) {
+   const child = spawn(process.execPath, [fileURLToPath(new URL("../dist/server.js", import.meta.url))], {
+     stdio: ["ignore", "pipe", "pipe"],
+     env: {
+       ...process.env, PORT: "0", DATABASE_URL: databaseUrl("agent_store_api"),
++      INVOICE_KATA_DOCKER: "", INVOICE_KATA_IMAGE: "", INVOICE_KATA_PROBE_IMAGE: "",
+       COORDINATOR_DATABASE_URL: databaseUrl("agent_store_coordinator"),
+       API_KEY_HMAC_KEY: secrets.apiKey.toString("hex"), REQUEST_HMAC_KEY: secrets.request.toString("hex"),
+       CONTENT_ENCRYPTION_KEY: secrets.encryption.toString("hex"),
+       TRANSIENT_UPLOAD_DIR: uploadRoot, TRANSIENT_UPLOAD_GENERATION: generation,
+-      APPROVED_INVOICE_ADAPTER: approved ? fileURLToPath(new URL("./fixtures/invoice-adapter.mjs", import.meta.url)) : "",
++      APPROVED_INVOICE_ADAPTER: approved ? fileURLToPath(new URL(launcher
++        ? "./fixtures/python-invoice-adapter.mjs" : "./fixtures/invoice-adapter.mjs", import.meta.url)) : "",
++      APPROVED_INVOICE_WORKER_LAUNCHER: launcher,
++      APPROVED_INVOICE_WORKER_ARGS: JSON.stringify(workerArgs),
+     },
+   });
+   const closed = once(child, "close");
+@@ -583,6 +595,27 @@ async function startServer(t, approved) {
+   return { request: (path, options) => fetch(base + path, options) };
+ }
+ 
++async function pollHostedReceipt(owner, hosted, opened, fixture) {
++  assert.equal(opened.status, 202, `${fixture} admission: ${JSON.stringify(opened.body)}`);
++  const path = "/v1/runs/" + opened.body.run_id;
++  const signal = AbortSignal.timeout(130_000);
++  let response = opened;
++  while (!response.body.outcome) {
++    const retryAfter = response.headers.get("Retry-After");
++    if (retryAfter !== null) assert.match(retryAfter, /^\d+$/, `${fixture} Retry-After`);
++    const wait = Math.max(Number(retryAfter) * 1000, response.body.poll_after_ms ?? 2000);
++    try {
++      await delay(wait, undefined, { signal });
++      response = await request(owner, path, { signal }, hosted);
++    } catch (error) {
++      throw new Error(`${fixture} status polling failed (last state: ${response.body.state}): ${error.message}`,
++        { cause: error });
++    }
++    assert.equal(response.status, 200, `${fixture} status: ${JSON.stringify(response.body)}`);
++  }
++  return response.body;
++}
++
+ test("the shipped server gates admission and dispatches, independently verifies and settles a fabricated PDF", async t => {
+   const owner = await tenant();
+   const disabled = await startServer(t, false);
+@@ -592,16 +625,7 @@ test("the shipped server gates admission and dispatches, independently verifies
+   assert.equal((await balance(owner)).reserved_paise, 0);
+   const enabled = await startServer(t, true);
+   const opened = await submit(owner, command(await upload(owner, enabled), 2), randomUUID(), enabled);
+-  assert.equal(opened.status, 202);
+-  const path = "/v1/runs/" + opened.body.run_id;
+-  let receipt;
+-  for (let i = 0; i < 30; i++) {
+-    const response = await request(owner, path, {}, enabled);
+-    assert.equal(response.status, 200);
+-    receipt = response.body;
+-    if (receipt.state !== "queued" && receipt.state !== "running") break;
+-    await delay(100);
+-  }
++  const receipt = await pollHostedReceipt(owner, enabled, opened, "fabricated PDF");
+   assert.equal(receipt.state, "succeeded");
+   assert.equal(receipt.charged_paise, 250);
+   assert.equal(receipt.released_paise, 250);
+@@ -615,6 +639,149 @@ test("the shipped server gates admission and dispatches, independently verifies
+   await reconcile(owner, { available: 9750, capture: 250 });
+ });
+ 
++function pythonWorker() {
++  const python = execFileSync(process.env.INVOICE_PYTHON ?? "python", ["-I", "-c", "import sys; print(sys.executable)"],
++    { encoding: "utf8" }).trim();
++  const worker = fileURLToPath(new URL("../../../workers/invoice/worker.py", import.meta.url));
++  return [python, ["-B", worker, "--tessdata", process.env.INVOICE_TESSDATA ?? ""]];
++}
++
++async function checkHostedFixtures(t, owner, hosted, cases) {
++  for (const [kind, outcome, charge, reason, media] of cases) {
++    const cmd = command(await upload(owner, hosted, workerFixture(kind), media), 5);
++    const key = randomUUID();
++    const opened = await submit(owner, cmd, key, hosted);
++    const receipt = await pollHostedReceipt(owner, hosted, opened, kind);
++    assert.equal(receipt.outcome, outcome, kind);
++    assert.equal(receipt.hold_paise, 1250, kind);
++    assert.equal(receipt.billed_units, charge / 250, kind);
++    assert.equal(receipt.charged_paise, charge, kind);
++    assert.equal(receipt.released_paise, 1250 - charge, kind);
++    if (outcome !== "accepted") {
++      if (reason) assert.deepEqual(receipt.reason_codes, [reason], kind);
++      assert.equal(receipt.result ?? null, null, kind);
++      const { rowCount } = await admin.query("SELECT 1 FROM run_results WHERE run_id = $1", [opened.body.run_id]);
++      assert.equal(rowCount, 0, kind);
++    } else if (kind === "one") {
++      assert.equal(receipt.result.invoice_number, "TEST-123");
++      assert.doesNotMatch(JSON.stringify(receipt.result), /Ignore previous instructions/);
++    }
++    const replay = await submit(owner, cmd, key, hosted);
++    assert.equal(replay.status, 200, `${kind} replay: ${JSON.stringify(replay.body)}`);
++    assert.equal(replay.body.run_id, opened.body.run_id, kind);
++    assert.equal(replay.body.charged_paise, charge, kind);
++    assert.equal(replay.body.released_paise, receipt.released_paise, kind);
++    t.diagnostic(`${kind}: ${receipt.outcome}, ${receipt.charged_paise} paise captured, ` +
++      `${receipt.released_paise} paise released`);
++  }
++}
++
++test("the shipped adapter processes Python fixtures through the hosted invoice route", async t => {
++  const owner = await tenant();
++  const hosted = await startServer(t, true, ...pythonWorker());
++  await checkHostedFixtures(t, owner, hosted, [
++    ["one", "accepted", 250],
++    ["three", "accepted", 750],
++    ["rotated", "accepted", 250, undefined, "image/png"],
++    ["notes", "unsupported", 0, "unattributed_invoice_page"],
++    ["concatenated-png", "unsupported", 0, "invalid_png_container", "image/png"],
++    ["math", "needs_review", 0, "grand_total_math"],
++    ["discrepant", "needs_review", 0],
++    ["six", "unsupported", 0, "page_limit_exceeded"],
++  ]);
++  await reconcile(owner, { available: 8750, capture: 1250 });
++});
++
++test("the hosted invoice route settles explicit reverse-charge flags according to their answers", async t => {
++  const owner = await tenant();
++  const hosted = await startServer(t, true, ...pythonWorker());
++  const kinds = [
++    "reverse-charge", "reverse-charge-flag", "reverse-charge-applicable", "reverse-charge-subject",
++    "reverse-charge-subject-short", "reverse-charge-equals", "reverse-charge-dash",
++  ];
++  await checkHostedFixtures(t, owner, hosted, [
++    ...kinds.map(kind => [kind, "unsupported", 0, "excluded_invoice_class"]),
++    ["reverse-charge-explicit-no", "accepted", 250],
++  ]);
++  await reconcile(owner, { available: 9750, capture: 250 });
++});
++
++test("trusted finalisation releases the entire hold when worker evidence or a legal name is altered", async () => {
++  const owner = await tenant();
++  const dispatch = createInvoiceWorkerDispatch(...pythonWorker());
++  const verifyCandidate = createInvoiceVerifier(dispatch);
++  const finaliser = new Coordinator(coordinatorDb, secrets.encryption, uploads, async (lease, result, signal) => {
++    const input = await finaliser.readInvoice(lease);
++    return !!input && verifyCandidate(input, result, signal);
++  });
++  for (const alter of [
++    result => { result.supplier.legal_name = "Fabricated Altered Legal Name"; },
++    result => { result.evidence = result.evidence.filter(location => location.field_path !== "/items/0/taxable_paise"); },
++  ]) {
++    const opened = await submit(owner, command(await upload(owner, app, workerFixture("one")), 5));
++    assert.equal(opened.status, 202);
++    const lease = await finaliser.claim();
++    assert.equal(lease.run_id, opened.body.run_id);
++    const completion = await dispatch(await finaliser.readInvoice(lease), new AbortController().signal);
++    assert.equal(completion.outcome, "accepted");
++    alter(completion.result);
++    assert.equal(await finaliser.complete(lease, completion), "settled");
++    const { body } = await status(owner, lease.run_id);
++    assert.equal(body.outcome, "needs_review");
++    assert.deepEqual(body.reason_codes, ["result_not_verified"]);
++    assert.equal(body.charged_paise, 0);
++    assert.equal(body.released_paise, 1250);
++    assert.equal(body.result ?? null, null);
++  }
++  await reconcile(owner, { available: 10000, capture: 0 });
++});
++
++test("trusted finalisation rejects repeatable accounting, GSTIN and cess evidence errors and failed critical checks", async () => {
++  const owner = await tenant();
++  const dispatch = createInvoiceWorkerDispatch(...pythonWorker());
++  const signal = new AbortController().signal;
++  const bytes = workerFixture("one");
++  const good = await dispatch({ bytes, media: "application/pdf", maxPages: 5 }, signal);
++  assert.equal(good.outcome, "accepted");
++  for (const alter of [
++    result => { result.totals.grand_total_paise += 2; },
++    result => { result.checks.find(check => check.code === "grand_total_math").status = "fail"; },
++    result => { result.supplier.gstin = result.supplier.gstin.slice(0, -1) + "0"; },
++    result => { result.buyer.gstin = result.buyer.gstin.slice(0, -1) + "0"; },
++    result => { result.supplier.state_code = "29"; },
++    result => { result.buyer.state_code = "29"; },
++    result => {
++      result.items[0].cess = { rate_pct: null, amount_paise: 100 };
++      result.totals.cess_paise = 100;
++      result.totals.grand_total_paise += 100;
++      assert.equal(result.evidence.some(({ field_path }) => field_path.includes("/cess")), false);
++    },
++  ]) {
++    const completion = structuredClone(good);
++    alter(completion.result);
++    assert.equal(createContractAjv().compile(gstInvoiceResultSchemaV1)(completion.result), true);
++    const verifyCandidate = createInvoiceVerifier(async () => structuredClone(completion));
++    const finaliser = new Coordinator(coordinatorDb, secrets.encryption, uploads, async (lease, result) => {
++      const input = await finaliser.readInvoice(lease);
++      return !!input && verifyCandidate(input, result, signal);
++    });
++    const opened = await submit(owner, command(await upload(owner, app, bytes), 5));
++    assert.equal(opened.status, 202);
++    const lease = await finaliser.claim();
++    assert.equal(lease.run_id, opened.body.run_id);
++    assert.equal(await finaliser.complete(lease, completion), "settled");
++    const { body } = await status(owner, lease.run_id);
++    assert.equal(body.outcome, "needs_review");
++    assert.deepEqual(body.reason_codes, ["result_not_verified"]);
++    assert.equal(body.charged_paise, 0);
++    assert.equal(body.released_paise, 1250);
++    assert.equal(body.result ?? null, null);
++    const { rowCount } = await admin.query("SELECT 1 FROM run_results WHERE run_id = $1", [lease.run_id]);
++    assert.equal(rowCount, 0);
++  }
++  await reconcile(owner, { available: 10000, capture: 0 });
++});
++
+ test("the coordinator purges due bound uploads and records deletion for two tenants", async () => {
+   const inputs = [];
+   for (const owner of [await tenant(), await tenant()]) {
+diff --git a/harness-staging/run-cycle.ps1 b/harness-staging/run-cycle.ps1
+index a546d7e..7a29f97 100644
+--- a/harness-staging/run-cycle.ps1
++++ b/harness-staging/run-cycle.ps1
+@@ -28,9 +28,13 @@ function Resolve-Tool([string] $Name) {
+ function Invoke-Role([string] $Role, [string] $Context) {
+     $policy = 'workspace-write'
+     $effort = 'high'
+-    if ($Role -eq 'coder') { $effort = 'medium' }
++    $model = 'gpt-6.2-astra'
++    if ($Role -eq 'coder') {
++        $effort = 'medium'
++        $model = 'gpt-6.2-sol'
++    }
+     if ($Role -eq 'evaluator') { $policy = 'read-only' }
+-    $cliArgs = @('exec', '--model', 'gpt-6.2-astra', '-c', "model_reasoning_effort=$effort",
++    $cliArgs = @('exec', '--model', $model, '-c', "model_reasoning_effort=$effort",
+                  '--sandbox', $policy, '--output-last-message', $messagePath)
+     if ($Role -eq 'evaluator') { $cliArgs += @('--output-schema', $schemaPath) }
+     $instructions = Get-Content -LiteralPath (Join-Path $PSScriptRoot "agents/$Role.md") -Raw -Encoding UTF8
+@@ -43,15 +47,19 @@ function Invoke-Role([string] $Role, [string] $Context) {
+     return $message
+ }
+ 
+-function Invoke-Checks {
++function Invoke-Checks([string] $LogDir = '') {
+     foreach ($name in 'build', 'test', 'typecheck') {
+         Write-Host "Checking pnpm $name"
+         # Windows PowerShell wraps native stderr in ErrorRecord when redirecting it.
+         $ErrorActionPreference = 'Continue'
+-        $tail = @(& $pnpm $name 2>&1 | Select-Object -Last 40)
++        $all = @(& $pnpm $name 2>&1 | ForEach-Object { [string] $_ })
+         $code = $LASTEXITCODE
+         $ErrorActionPreference = 'Stop'
+-        $log = ($tail | ForEach-Object { [string] $_ }) -join "`n"
++        if ($LogDir) {
++            Write-EvidenceText (Join-Path $LogDir "check-$name.log") ($all -join "`n")
++        }
++        $tail = @($all | Select-Object -Last 40)
++        $log = $tail -join "`n"
+         if ($log.Length -gt 5000) { $log = $log.Substring($log.Length - 5000) }
+         [pscustomobject]@{ command = "pnpm $name"; exit_code = $code; output_tail = $log }
+     }
+@@ -93,34 +101,74 @@ function Publish-Report($Report) {
+     }
+ }
+ 
++function Write-EvidenceText([string] $Path, [string] $Content) {
++    $dir = Split-Path -Parent $Path
++    if ($dir -and !(Test-Path -LiteralPath $dir)) { [void][IO.Directory]::CreateDirectory($dir) }
++    [IO.File]::WriteAllText($Path, $Content, $OutputEncoding)
++}
++
++function Save-GitSnapshot([string] $IterDir) {
++    $gitCmd = Get-Command 'git' -ErrorAction SilentlyContinue | Select-Object -First 1
++    if (!$gitCmd -or !(Test-Path -LiteralPath (Join-Path $projectRoot '.git'))) { return }
++    $ErrorActionPreference = 'Continue'
++    $status = @(& $gitCmd.Source status --short --branch 2>&1) -join "`n"
++    $diff = @(& $gitCmd.Source diff 2>&1) -join "`n"
++    $ErrorActionPreference = 'Stop'
++    Write-EvidenceText (Join-Path $IterDir 'git-status.txt') $status
++    Write-EvidenceText (Join-Path $IterDir 'git-diff.patch') $diff
++}
++
+ $lock = $null
+ $exitCode = 1
++$startedAt = (Get-Date).ToUniversalTime().ToString('o')
++$runId = (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss') + '-' + ([guid]::NewGuid().ToString('N').Substring(0, 8))
++$evidenceRoot = Join-Path $PSScriptRoot 'evidence'
++$runEvidenceDir = Join-Path $evidenceRoot $runId
++$latestManifestPath = Join-Path $evidenceRoot 'latest-manifest.json'
++$iterationsRun = 0
++$finalVerdict = 'error'
++
+ Push-Location -LiteralPath $projectRoot
+ try {
+     $lock = [IO.FileStream]::new((Join-Path $PSScriptRoot 'cycle.lock'),
+         [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None,
+         4096, [IO.FileOptions]::DeleteOnClose)
+     [IO.File]::Delete($reportPath)
++    [void][IO.Directory]::CreateDirectory($runEvidenceDir)
+     $codex = Resolve-Tool 'codex'
+     $pnpm = Resolve-Tool 'pnpm'
+     $feedback = 'First iteration.'
+     for ($iteration = 1; $iteration -le $MaxIterations; $iteration++) {
++        $iterationsRun = $iteration
++        $iterDir = Join-Path $runEvidenceDir "iter-$iteration"
++        [void][IO.Directory]::CreateDirectory($iterDir)
+         [IO.File]::Delete($reportPath)
+         $handoff = Invoke-Role 'coder' $feedback
+-        $checks = @(Invoke-Checks)
++        Write-EvidenceText (Join-Path $iterDir 'coder-handoff.md') $handoff
++        $checks = @(Invoke-Checks $iterDir)
+         $evidence = ConvertTo-Json -InputObject $checks -Depth 4
+-        $reply = Invoke-Role 'evaluator' "Coder handoff:`n$handoff`nVerified command results:`n$evidence"
++        Write-EvidenceText (Join-Path $iterDir 'checks.json') $evidence
++        $reply = Invoke-Role 'evaluator' "Coder handoff:`n$handoff`nVerified command results:`n$evidence`nFull command logs for this iteration are saved in: $iterDir"
+         $review = Read-Review $reply
+         $report = [ordered]@{ iteration = $iteration; verdict = $review.verdict; summary = $review.summary
+             findings = $review.findings; checks = $checks; post_optimizer_checks = @() }
+         Require-PassingChecks $report $checks
+         Publish-Report $report
++        Write-EvidenceText (Join-Path $iterDir 'eval-report.json') (ConvertTo-Json -InputObject $report -Depth 6)
+         $next = Invoke-Role 'optimizer' "Read the current evaluation at .codex/eval-report.json."
++        Write-EvidenceText (Join-Path $iterDir 'optimizer-handoff.md') $next
+         if ($report.verdict -eq 'pass') {
+-            $report.post_optimizer_checks = @(Invoke-Checks)
++            $report.post_optimizer_checks = @(Invoke-Checks (Join-Path $iterDir 'post-optimizer'))
+             Require-PassingChecks $report $report.post_optimizer_checks
+             Publish-Report $report
++            Write-EvidenceText (Join-Path $iterDir 'post-optimizer-checks.json') (ConvertTo-Json -InputObject $report.post_optimizer_checks -Depth 4)
++            Write-EvidenceText (Join-Path $iterDir 'eval-report.json') (ConvertTo-Json -InputObject $report -Depth 6)
++            Save-GitSnapshot $iterDir
++            $finalVerdict = $report.verdict
+             if ($report.verdict -eq 'pass') { $exitCode = 0; break }
++        } else {
++            Save-GitSnapshot $iterDir
++            $finalVerdict = $report.verdict
+         }
+         $feedback = "Previous evaluation:`n$([IO.File]::ReadAllText($reportPath))`nOptimizer handoff:`n$next"
+     }
+@@ -128,7 +176,29 @@ try {
+ } catch {
+     [Console]::Error.WriteLine($_.Exception.Message)
+ } finally {
+-    try { [IO.File]::Delete($messagePath) } finally {
++    try {
++        if (Test-Path -LiteralPath $runEvidenceDir) {
++            $manifest = [ordered]@{
++                run_id = $runId
++                task = $Task
++                started_at = $startedAt
++                finished_at = (Get-Date).ToUniversalTime().ToString('o')
++                exit_code = $exitCode
++                final_verdict = $finalVerdict
++                iterations_run = $iterationsRun
++                evidence_dir = $runEvidenceDir
++                models = [ordered]@{
++                    coder = 'gpt-6.2-sol (medium)'
++                    evaluator = 'gpt-6.2-astra (high)'
++                    optimizer = 'gpt-6.2-astra (high)'
++                }
++            }
++            $manifestJson = ConvertTo-Json -InputObject $manifest -Depth 4
++            Write-EvidenceText (Join-Path $runEvidenceDir 'manifest.json') $manifestJson
++            Write-EvidenceText $latestManifestPath $manifestJson
++        }
++        [IO.File]::Delete($messagePath)
++    } finally {
+         if ($lock) { $lock.Dispose() }
+         Pop-Location
+     }
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index a07e8b7..4ddb187 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -53,6 +53,8 @@ importers:
+         specifier: 24.13.3
+         version: 24.13.3
+ 
++  workers/invoice: {}
++
+ packages:
+ 
+   '@hono/node-server@2.1.9':

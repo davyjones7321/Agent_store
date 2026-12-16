@@ -1,0 +1,15 @@
+{
+    "run_id":  "20261216-025957-0e275dab",
+    "task":  "Milestone 3 sign-off: Verify all Milestone 3 requirements (workers/invoice Python + Tesseract OCR, H19 reverse-charge unsupported hosted receipts, trusted verifier GSTIN checksums, apps/api hosted settlement, and PostgreSQL migrations/RLS). Run pnpm build, pnpm test (with POSTGRES_BIN and INVOICE_TESSDATA), and pnpm typecheck. Link the full reviewed test log at iter-\u003cn\u003e/check-test.log (now preserved separately from post-optimizer/check-test.log). On this Windows 11 dev host without a Linux Kata runtime, INVOICE_KATA_PROBE_IMAGE is unset so the local Kata probe skips; record Milestone 3 Windows dev-host completion and the skipped local Kata probe (gating live Kata probe on the Linux release host) in DECISIONS.md.",
+    "started_at":  "2026-12-16T02:59:57.8054655Z",
+    "finished_at":  "2026-12-16T03:50:06.2355991Z",
+    "exit_code":  1,
+    "final_verdict":  "revise",
+    "iterations_run":  3,
+    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261216-025957-0e275dab",
+    "models":  {
+                   "coder":  "gpt-6.2-sol (medium)",
+                   "evaluator":  "gpt-6.2-astra (high)",
+                   "optimizer":  "gpt-6.2-astra (high)"
+               }
+}

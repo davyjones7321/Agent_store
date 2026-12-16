@@ -1,0 +1,15 @@
+{
+    "run_id":  "20261215-131140-21e1f6e9",
+    "task":  "Milestone 3 final verification (H19): 1) In workers/invoice/extract.py, classify \u0027Note: Subject to RCM.\u0027 and \u0027Note: RCM = Yes\u0027 as unsupported before discarding unrecognised notes (while keeping \u0027Note: RCM: No\u0027 supported), and add hosted receipt regressions for both verifying unsupported outcome, zero capture, 1250 paise released, and no stored result. 2) Run pnpm build, pnpm test (with POSTGRES_BIN and INVOICE_TESSDATA), and pnpm typecheck; note that full command logs (including OCR, hosted settlement, and PostgreSQL output) are now saved to iter-\u003cn\u003e/check-test.log by run-cycle.ps1. 3) On this Windows 11 dev host without a Linux Kata runtime, INVOICE_KATA_PROBE_IMAGE is unset so the live Kata probe skips locally and remains gated for the Linux release host per AGENTS.md; record Milestone 3 dev-host completion and the skipped Kata probe status in DECISIONS.md.",
+    "started_at":  "2026-12-15T13:11:40.5915034Z",
+    "finished_at":  "2026-12-15T13:23:56.1173644Z",
+    "exit_code":  1,
+    "final_verdict":  "error",
+    "iterations_run":  1,
+    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261215-131140-21e1f6e9",
+    "models":  {
+                   "coder":  "gpt-6.2-sol (medium)",
+                   "evaluator":  "gpt-6.2-astra (high)",
+                   "optimizer":  "gpt-6.2-astra (high)"
+               }
+}

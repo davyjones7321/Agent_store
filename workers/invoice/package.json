@@ -1,0 +1,9 @@
+{
+  "name": "@agent-store/invoice-worker",
+  "private": true,
+  "scripts": {
+    "build": "node python.mjs --check",
+    "test": "node python.mjs -m unittest discover -s tests -v",
+    "typecheck": "node python.mjs --check"
+  }
+}

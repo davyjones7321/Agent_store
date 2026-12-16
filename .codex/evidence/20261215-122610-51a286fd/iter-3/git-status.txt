@@ -1,0 +1,26 @@
+## master...origin/master
+ M .codex/evidence/latest-manifest.json
+ M AGENTS.md
+ M DECISIONS.md
+ M apps/api/package.json
+ M apps/api/src/coordinator.ts
+ M apps/api/src/server.ts
+ M apps/api/test/fixtures/invoice-adapter.mjs
+ M apps/api/test/integration.test.mjs
+ M pnpm-lock.yaml
+?? .codex/evidence/20261215-075706-a346e67a/
+?? .codex/evidence/20261215-122610-51a286fd/
+?? apps/api/src/invoice-worker.ts
+?? apps/api/test/fixtures/kata-runtime.mjs
+?? apps/api/test/fixtures/python-invoice-adapter.mjs
+?? apps/api/test/invoice-worker.test.mjs
+?? workers/invoice/Dockerfile
+?? workers/invoice/README.md
+?? workers/invoice/documents.py
+?? workers/invoice/evidence.py
+?? workers/invoice/extract.py
+?? workers/invoice/package.json
+?? workers/invoice/python.mjs
+?? workers/invoice/requirements.txt
+?? workers/invoice/tests/
+?? workers/invoice/worker.py

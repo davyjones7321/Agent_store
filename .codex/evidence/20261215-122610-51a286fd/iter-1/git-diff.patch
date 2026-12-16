@@ -1,0 +1,376 @@
+warning: in the working copy of 'AGENTS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'DECISIONS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/src/coordinator.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/src/server.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/test/fixtures/invoice-adapter.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/test/integration.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'pnpm-lock.yaml', LF will be replaced by CRLF the next time Git touches it
+diff --git a/.codex/evidence/latest-manifest.json b/.codex/evidence/latest-manifest.json
+index 85aab01..a190990 100644
+--- a/.codex/evidence/latest-manifest.json
++++ b/.codex/evidence/latest-manifest.json
+@@ -1,12 +1,12 @@
+ {
+-    "run_id":  "20261215-071928-d214406b",
+-    "task":  "Milestone 2 final verification (H13): Fix the single remaining finding in .codex/eval-report.json (apps/api/test/integration.test.mjs:700): observe settlement with a non-locking database read while deletion stays pending, then verify the public receipt reports expired, zero charged, and 250 paise released on that single tick. Ensure pnpm build, pnpm test (with POSTGRES_BIN), and pnpm typecheck all exit 0, and have Optimizer record Milestone 2 completion in DECISIONS.md.",
+-    "started_at":  "2026-12-15T07:19:28.0565912Z",
+-    "finished_at":  "2026-12-15T07:32:14.4173230Z",
+-    "exit_code":  0,
+-    "final_verdict":  "pass",
+-    "iterations_run":  1,
+-    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261215-071928-d214406b",
++    "run_id":  "20261215-075706-a346e67a",
++    "task":  "Milestone 3: Implement workers/invoice (Python 3.13 offline GST invoice extractor for in.gst_invoice.extract v1 per evaluation-and-spec-1.md sections 2, 4, and 7) and wire its adapter into apps/api. Include: 1) Magic-byte and parser validation (1-5 page PDF or single-frame PNG/JPEG up to 5 MiB; reject encrypted, JS/embedded-action, multiframe, or \u003e5 page inputs with unsupported at zero charge). 2) Offline text/coordinate extraction, normalised [0,1] bounding-box evidence, exact Decimal GST math and GSTIN checksum/state-code checks (1-paisa tolerance, needs_review on math mismatch or missing evidence at zero charge), and output validated against packages/shared invoice-v1 schema. 3) Isolated worker invocation from apps/api with strict timeout and size caps. 4) Fabricated PDF/PNG test fixtures (including 1-page, 3-page under max_pages=5, math mismatch, unsupported/6-page, and inert prompt-injection text) plus Python unit tests wired into the root pnpm test gate. Ensure pnpm build, pnpm test (with POSTGRES_BIN), and pnpm typecheck all exit 0, and record Milestone 3 completion in DECISIONS.md.",
++    "started_at":  "2026-12-15T07:57:06.4250307Z",
++    "finished_at":  "2026-12-15T08:42:38.2225215Z",
++    "exit_code":  1,
++    "final_verdict":  "revise",
++    "iterations_run":  3,
++    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261215-075706-a346e67a",
+     "models":  {
+                    "coder":  "gpt-6.2-sol (medium)",
+                    "evaluator":  "gpt-6.2-astra (high)",
+diff --git a/AGENTS.md b/AGENTS.md
+index 93bd560..0869af9 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -13,7 +13,9 @@ pnpm test
+ pnpm typecheck
+ ```
+ 
+-Build emits the shared TypeScript package. Typecheck runs the compiler with no emit. Tests exercise the shared contracts and the PowerShell workflow with local stand-ins for Codex and pnpm. Add each implemented workspace's build, test and typecheck scripts to its manifest. Include Python worker checks in the root gates when worker code lands. Pilot release tests in the specification apply as their features land.
++Build emits the shared TypeScript package. Typecheck runs the compiler with no emit. Tests exercise the shared contracts and the PowerShell workflow with local stand-ins for Codex and pnpm. Add each implemented workspace's build, test and typecheck scripts to its manifest. Pilot release tests in the specification apply as their features land.
++
++Before running the root gates or starting a cycle, install the pinned invoice requirements into the Python 3.13 interpreter the runner will use. Set `INVOICE_PYTHON` to its absolute path if needed. Set `INVOICE_TESSDATA` in the same shell to the directory containing the pinned `eng.traineddata`. The worker checks its digest during OCR. [Worker setup and dependency pins](workers/invoice/README.md)
+ 
+ Before running `pnpm test` or starting the three-agent cycle, put PostgreSQL's `initdb`, `pg_ctl` and `psql` on `PATH`, or set `$env:POSTGRES_BIN` to the directory containing all three executables. The test runner starts a temporary local cluster, applies the ordered migrations to a fresh database and executes the SQL assertions in `db/tests`. Include the database output in the test log and propagate setup, migration and assertion failures to the root exit code. Exercise tenant read policies under a non-owner role subject to row-level security. Verify that the role can read its own receipts and results and sees no rows for another account.
+ 
+@@ -28,7 +30,7 @@ Use `apps/api` for Hono REST and Streamable HTTP MCP, `apps/web` for the Next.js
+ - Trusted finalisation locks and rechecks open state, epoch, lease, freeze and deadline. In one commit store the accepted encrypted result, capture verified units, release the remainder to the held lots, convert both budgets on the original IST date and terminalise the job/receipt. Failures, timeouts, unsupported inputs and `needs_review` capture zero. Terminal charge + release = original hold. Reject stale completions. Sweep overdue holds every 5 seconds.
+ - Lock account, key if applicable, run, scope-ordered spend rows, FIFO lots, then job. Release lease-only locks before taking money locks. Cap reductions honour open holds. Revocation/security freeze fences and releases affected work. Refunds use unreserved credit from the specific purchase. Reconcile accounts, lots, budgets, receipts, PA settlements and bank daily. Freeze affected spend on the first unexplained paisa.
+ - Unique `(account_id,key_id,idempotency_key)` across REST/MCP. Authenticate receipt access, compare keyed canonical tool/version/ceiling/payload digest **before** new-run checks. Exact retry replays the same run for free, changed digest returns 409. Preserve the tombstone for the pilot account's lifetime. Result deletion/expiry, disconnect and transport changes cannot authorise another charge.
+-- Charge 250 paise per verified physical invoice page only when the whole supported document passes the closed schema, source-evidence and exact accounting gates. No partial billing. Web capture requires an authorised, useful main document passing the content gate. Treat inputs and results as untrusted data. Workers have no ledger, merchant or infrastructure credentials.
++- Charge 250 paise per verified physical invoice page only when the whole supported document passes the closed schema, source-evidence and exact accounting gates. Before capture, the trusted verifier independently recomputes the monetary comparisons and requires every critical check to pass. No partial billing. Web capture requires an authorised, useful main document passing the content gate. Treat inputs and results as untrusted data. Workers have no ledger, merchant or infrastructure credentials.
+ 
+ ## Indian payments, tax and privacy
+ 
+diff --git a/DECISIONS.md b/DECISIONS.md
+index e2ef120..92342f8 100644
+--- a/DECISIONS.md
++++ b/DECISIONS.md
+@@ -134,3 +134,6 @@ Apply S to Phase 1, retain compatible E decisions for platform functions, and us
+ | H12 · accepted 15 Dec 2026, Milestone 2 verification pending | Supersedes H11’s tenant-setup blocker. Build and typecheck passed. The API test reached upload purge, where a deferred run check raised `P0002` before the standalone SQL assertions ran. Keep each tenant’s purge updates in that account’s transaction through commit. Verify both deletion receipts through `Coordinator.sweepOnce()` with due bound uploads from two tenants. Record deletion only after the owning store confirms removal or absence. Test that deletion stays pending across a storage generation change while the old file exists. For usage reads, select authorised rows under the account and key locks, then decrypt and validate receipts after commit so a usage page cannot hold up settlement during parsing. | S §§4–6, 8, D03, G04, H11, [iteration 2 Evaluator report](.codex/evidence/20261215-021631-d68c4f20/iter-2/eval-report.json) |
+ | H13 · accepted 15 Dec 2026, Milestone 2 incomplete | Supersedes H12’s purge test blocker. Build, PostgreSQL-backed tests and typecheck passed. The Evaluator held one upload deletion open and observed only one overdue-hold scan in 10.5 seconds. Schedule hold settlement every five seconds independently of content cleanup. Before closing Milestone 2, exercise the running timer with deletion pending for one tenant and verify the next tick releases another tenant’s newly overdue hold. | S §§5, 9, G04, H12, [iteration 3 Evaluator report](.codex/evidence/20261215-021631-d68c4f20/iter-3/eval-report.json) |
+ | H14 · Milestone 2 complete, 15 Dec 2026 | Supersedes H13’s incomplete status. While one tenant’s upload deletion remained pending, the next five-second tick released another tenant’s newly overdue hold. The test observed settlement with a plain PostgreSQL read so polling could not take the account lock. It then verified that the public receipt reported `expired`, zero paise charged and 250 paise released. Build, PostgreSQL-backed tests and typecheck each exited 0. | S §§5, 9, G04, H13, [gate results](.codex/evidence/20261215-071928-d214406b/iter-1/checks.json), [passing Evaluator report](.codex/evidence/20261215-071928-d214406b/iter-1/eval-report.json) |
++| H15 · accepted 15 Dec 2026, Milestone 3 incomplete | Extends H02 to the invoice worker. Supersedes no prior entry. Provision the pinned Python packages and English OCR data in the checkout that runs the gates. Build and typecheck passed. The root test exited 1 importing Pillow during discovery, before OCR and PostgreSQL settlement assertions ran. For I01 and I03, demonstrate full release for an unrelated notes page, an altered legal name or missing taxable-amount evidence, and correct physical-page billing for a valid invoice with a blank page. For worker isolation, verify that timeout terminates descendants and destroys scratch before capacity is reused for another tenant. | S §§2, 4, 7, H02, [iteration 1 gate results](.codex/evidence/20261215-075706-a346e67a/iter-1/checks.json), [Evaluator findings](.codex/evidence/20261215-075706-a346e67a/iter-1/eval-report.json) |
++| H16 · accepted 15 Dec 2026, Milestone 3 incomplete | Extends H15 and supersedes no prior entry. Replaying the same extractor can reproduce the same accounting error. Require the trusted verifier to recompute monetary comparisons independently and require passing critical checks. A schema-valid total off by two paise must yield `needs_review` and full release. Verify zero capture for an explicit reverse-charge declaration in a note and for concatenated PNGs, and normal capture for an otherwise valid invoice containing inert instructions. Keep Kata settings scoped to the live isolation probe during API tests and retain evidence of guest removal before the next tenant runs. Build and typecheck passed. Missing Pillow again stopped test discovery before the hosted receipt and SQL assertions ran. | S §§2, 4, 7, H15, [iteration 2 gate results](.codex/evidence/20261215-075706-a346e67a/iter-2/checks.json), [Evaluator findings](.codex/evidence/20261215-075706-a346e67a/iter-2/eval-report.json) |
++| H17 · accepted 15 Dec 2026, Milestone 3 incomplete | Supersedes H16’s test-discovery blocker. Build, typecheck and the focused supplier and buyer GSTIN checks passed. The hosted status loop hit HTTP 429 before the final SQL assertions ran. Wait at least the advertised retry interval between status requests, bound the total wait and identify the fixture and response on failure. Apply the same reverse-charge flag rule to standalone fields and notes. For `Note: RCM: Yes`, require an unsupported receipt, zero capture, release of all 1,250 paise and no stored result. An explicit negative flag remains supported. Completion awaits green gates with OCR, hosted settlement and SQL evidence, plus the live Kata timeout and clean-scratch probe from H15–H16. | S §§2, 4, 7, H15–H16, [iteration 1 gate results](.codex/evidence/20261215-122610-51a286fd/iter-1/checks.json), [Evaluator findings](.codex/evidence/20261215-122610-51a286fd/iter-1/eval-report.json) |
+diff --git a/apps/api/package.json b/apps/api/package.json
+index e82d0aa..7bae83b 100644
+--- a/apps/api/package.json
++++ b/apps/api/package.json
+@@ -6,7 +6,7 @@
+   "scripts": {
+     "build": "tsc -p tsconfig.json",
+     "start": "node dist/server.js",
+-    "test": "tsc -p tsconfig.json && node ../../db/tests/run-postgres.mjs --api",
++    "test": "tsc -p tsconfig.json && node --test test/invoice-worker.test.mjs && node ../../db/tests/run-postgres.mjs --api",
+     "typecheck": "tsc -p tsconfig.json --noEmit"
+   },
+   "dependencies": {
+diff --git a/apps/api/src/coordinator.ts b/apps/api/src/coordinator.ts
+index 8f91f0e..ac69663 100644
+--- a/apps/api/src/coordinator.ts
++++ b/apps/api/src/coordinator.ts
+@@ -12,7 +12,7 @@ interface Run {
+   budget_date: string; tool_id: string; version: number; pipeline_version: string;
+ }
+ interface Job { id: string; epoch: string; done_at: Date | null; attempt_count: number }
+-type Failure = (typeof FAILURE_OUTCOMES)[number];
++type Failure = (typeof FAILURE_OUTCOMES)[number] | "timed_out";
+ export type Completion = { outcome: "accepted"; result: unknown } | { outcome: Failure; reason_codes: string[] };
+ export type Settlement = "settled" | "duplicate" | "stale";
+ export interface InvoiceInput { bytes: Buffer; media: string; maxPages: number }
+@@ -176,7 +176,8 @@ export class Coordinator {
+         codes = ["result_not_verified"];
+       }
+     } else {
+-      if (!FAILURE_OUTCOMES.includes(completion.outcome) || !Array.isArray(completion.reason_codes) ||
++      if (!(completion.outcome === "timed_out" || FAILURE_OUTCOMES.includes(completion.outcome)) ||
++          !Array.isArray(completion.reason_codes) ||
+           completion.reason_codes.length > 20 ||
+           !completion.reason_codes.every(code => typeof code === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(code))) {
+         throw new TypeError("Invalid completion");
+diff --git a/apps/api/src/server.ts b/apps/api/src/server.ts
+index 2fb4a49..6b53b31 100644
+--- a/apps/api/src/server.ts
++++ b/apps/api/src/server.ts
+@@ -6,6 +6,7 @@ import type { GstInvoiceResultV1 } from "@agent-store/shared";
+ import { createApp } from "./app.js";
+ import { Coordinator } from "./coordinator.js";
+ import type { DispatchInvoice, InvoiceInput } from "./coordinator.js";
++import { createInvoiceVerifier, createInvoiceWorkerDispatch, createKataInvoiceDispatch } from "./invoice-worker.js";
+ import { MeteringService } from "./service.js";
+ import { TransientUploads } from "./uploads.js";
+ 
+@@ -29,13 +30,28 @@ interface InvoiceAdapter {
+ // independent evidence verifier. Both operations must honour the abort signal.
+ async function loadAdapter(): Promise<InvoiceAdapter | undefined> {
+   const path = process.env.APPROVED_INVOICE_ADAPTER;
++  const docker = process.env.INVOICE_KATA_DOCKER;
++  const image = process.env.INVOICE_KATA_IMAGE;
++  if (docker || image) {
++    if (!docker || !image || path || process.env.APPROVED_INVOICE_WORKER_LAUNCHER) {
++      throw new Error("Invoice Kata execution requires both runtime settings and a single adapter configuration");
++    }
++    const dispatch = createKataInvoiceDispatch(docker, image);
++    return { dispatch, verify: createInvoiceVerifier(dispatch) };
++  }
+   if (!path) return;
+   if (!isAbsolute(path)) throw new Error("The approved invoice adapter path must be absolute");
+   const adapter = await import(pathToFileURL(path).href) as Partial<InvoiceAdapter>;
+-  if (typeof adapter.dispatch !== "function" || typeof adapter.verify !== "function") {
+-    throw new Error("The invoice adapter must export dispatch and verify");
++  const launcher = process.env.APPROVED_INVOICE_WORKER_LAUNCHER;
++  const args: unknown = launcher ? JSON.parse(process.env.APPROVED_INVOICE_WORKER_ARGS ?? "[]") : [];
++  if (!Array.isArray(args) || !args.every((arg: unknown) => typeof arg === "string" && !arg.includes("\0"))) {
++    throw new Error("Invalid invoice worker launcher arguments");
++  }
++  const dispatch = launcher ? createInvoiceWorkerDispatch(launcher, args) : adapter.dispatch;
++  if (typeof dispatch !== "function" || typeof adapter.verify !== "function") {
++    throw new Error("Invoice execution requires a dispatch function and an independent verifier");
+   }
+-  return { dispatch: adapter.dispatch, verify: adapter.verify };
++  return { dispatch, verify: adapter.verify };
+ }
+ 
+ const apiUrl = required("DATABASE_URL");
+diff --git a/apps/api/test/fixtures/invoice-adapter.mjs b/apps/api/test/fixtures/invoice-adapter.mjs
+index 05249d1..57ceb76 100644
+--- a/apps/api/test/fixtures/invoice-adapter.mjs
++++ b/apps/api/test/fixtures/invoice-adapter.mjs
+@@ -1,4 +1,6 @@
+ import { isDeepStrictEqual } from "node:util";
++import { execFileSync } from "node:child_process";
++import { fileURLToPath } from "node:url";
+ import { fixturePdf, fixtureThreePagePdf, invoice } from "./invoice.mjs";
+ 
+ // This adapter recognises only the fabricated invoice used by the runtime test.
+@@ -16,3 +18,14 @@ export async function verify(input, result, signal) {
+   const pages = input.bytes.equals(fixturePdf) ? 1 : input.bytes.equals(fixtureThreePagePdf) ? 3 : 0;
+   return pages > 0 && isDeepStrictEqual(result, invoice(pages));
+ }
++
++const workerFixtures = new Map();
++export function workerFixture(kind) {
++  if (!workerFixtures.has(kind)) {
++    const script = fileURLToPath(new URL("../../../../workers/invoice/tests/fixtures.py", import.meta.url));
++    workerFixtures.set(kind, execFileSync(process.env.INVOICE_PYTHON ?? "python", ["-B", script, kind], {
++      timeout: 5000, maxBuffer: 5 * 1024 * 1024,
++    }));
++  }
++  return workerFixtures.get(kind);
++}
+diff --git a/apps/api/test/integration.test.mjs b/apps/api/test/integration.test.mjs
+index 3cdcae6..ca3de44 100644
+--- a/apps/api/test/integration.test.mjs
++++ b/apps/api/test/integration.test.mjs
+@@ -1,5 +1,5 @@
+ import assert from "node:assert/strict";
+-import { execFile, spawn } from "node:child_process";
++import { execFile, execFileSync, spawn } from "node:child_process";
+ import { randomBytes, randomUUID } from "node:crypto";
+ import { once } from "node:events";
+ import { mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
+@@ -20,7 +20,8 @@ import { Coordinator } from "../dist/coordinator.js";
+ import { keyDigest, transaction } from "../dist/db.js";
+ import { MeteringService } from "../dist/service.js";
+ import { TransientUploads } from "../dist/uploads.js";
+-import { verify } from "./fixtures/invoice-adapter.mjs";
++import { createInvoiceVerifier, createInvoiceWorkerDispatch } from "../dist/invoice-worker.js";
++import { verify, workerFixture } from "./fixtures/invoice-adapter.mjs";
+ import { fixturePdf, fixtureThreePagePdf, invoice } from "./fixtures/invoice.mjs";
+ 
+ const admin = new pg.Pool();
+@@ -112,9 +113,9 @@ async function request(owner, path, options = {}, frontend = app) {
+   const response = await frontend.request(path, { ...options, headers: { ...auth(owner), ...options.headers } });
+   return { status: response.status, headers: response.headers, body: await response.json() };
+ }
+-async function upload(owner, frontend = app, bytes = fixturePdf) {
++async function upload(owner, frontend = app, bytes = fixturePdf, media = "application/pdf") {
+   const response = await request(owner, "/v1/uploads", {
+-    method: "POST", headers: { "Content-Type": "application/pdf" }, body: bytes,
++    method: "POST", headers: { "Content-Type": media }, body: bytes,
+   }, frontend);
+   assert.equal(response.status, 201, JSON.stringify(response.body));
+   assert.equal(ajv.compile(restSchemasV1.uploadReceipt)(response.body), true);
+@@ -551,16 +552,20 @@ function databaseUrl(role) {
+   return url.href;
+ }
+ 
+-async function startServer(t, approved) {
++async function startServer(t, approved, launcher = "", workerArgs = []) {
+   const child = spawn(process.execPath, [fileURLToPath(new URL("../dist/server.js", import.meta.url))], {
+     stdio: ["ignore", "pipe", "pipe"],
+     env: {
+       ...process.env, PORT: "0", DATABASE_URL: databaseUrl("agent_store_api"),
++      INVOICE_KATA_DOCKER: "", INVOICE_KATA_IMAGE: "", INVOICE_KATA_PROBE_IMAGE: "",
+       COORDINATOR_DATABASE_URL: databaseUrl("agent_store_coordinator"),
+       API_KEY_HMAC_KEY: secrets.apiKey.toString("hex"), REQUEST_HMAC_KEY: secrets.request.toString("hex"),
+       CONTENT_ENCRYPTION_KEY: secrets.encryption.toString("hex"),
+       TRANSIENT_UPLOAD_DIR: uploadRoot, TRANSIENT_UPLOAD_GENERATION: generation,
+-      APPROVED_INVOICE_ADAPTER: approved ? fileURLToPath(new URL("./fixtures/invoice-adapter.mjs", import.meta.url)) : "",
++      APPROVED_INVOICE_ADAPTER: approved ? fileURLToPath(new URL(launcher
++        ? "./fixtures/python-invoice-adapter.mjs" : "./fixtures/invoice-adapter.mjs", import.meta.url)) : "",
++      APPROVED_INVOICE_WORKER_LAUNCHER: launcher,
++      APPROVED_INVOICE_WORKER_ARGS: JSON.stringify(workerArgs),
+     },
+   });
+   const closed = once(child, "close");
+@@ -615,6 +620,132 @@ test("the shipped server gates admission and dispatches, independently verifies
+   await reconcile(owner, { available: 9750, capture: 250 });
+ });
+ 
++function pythonWorker() {
++  const python = execFileSync(process.env.INVOICE_PYTHON ?? "python", ["-I", "-c", "import sys; print(sys.executable)"],
++    { encoding: "utf8" }).trim();
++  const worker = fileURLToPath(new URL("../../../workers/invoice/worker.py", import.meta.url));
++  return [python, ["-B", worker, "--tessdata", process.env.INVOICE_TESSDATA ?? ""]];
++}
++
++test("the shipped adapter processes Python fixtures through the hosted invoice route", async t => {
++  const owner = await tenant();
++  const hosted = await startServer(t, true, ...pythonWorker());
++  for (const [kind, outcome, charge, reason, media] of [
++    ["one", "accepted", 250],
++    ["three", "accepted", 750],
++    ["rotated", "accepted", 250, undefined, "image/png"],
++    ["notes", "unsupported", 0, "unattributed_invoice_page"],
++    ["reverse-charge", "unsupported", 0, "excluded_invoice_class"],
++    ["concatenated-png", "unsupported", 0, "invalid_png_container", "image/png"],
++    ["math", "needs_review", 0, "grand_total_math"],
++    ["discrepant", "needs_review", 0],
++    ["six", "unsupported", 0, "page_limit_exceeded"],
++  ]) {
++    const cmd = command(await upload(owner, hosted, workerFixture(kind), media), 5);
++    const key = randomUUID();
++    const opened = await submit(owner, cmd, key, hosted);
++    assert.equal(opened.status, 202);
++    const path = "/v1/runs/" + opened.body.run_id;
++    let receipt;
++    for (let i = 0; i < 100; i++) {
++      const response = await request(owner, path, {}, hosted);
++      assert.equal(response.status, 200);
++      receipt = response.body;
++      if (receipt.outcome) break;
++      await delay(100);
++    }
++    assert.equal(receipt.outcome, outcome, kind);
++    assert.equal(receipt.hold_paise, 1250);
++    assert.equal(receipt.billed_units, charge / 250);
++    assert.equal(receipt.charged_paise, charge);
++    assert.equal(receipt.released_paise, 1250 - charge);
++    if (outcome !== "accepted") {
++      if (reason) assert.deepEqual(receipt.reason_codes, [reason]);
++      assert.equal(receipt.result ?? null, null);
++      const { rowCount } = await admin.query("SELECT 1 FROM run_results WHERE run_id = $1", [opened.body.run_id]);
++      assert.equal(rowCount, 0);
++    } else if (kind === "one") {
++      assert.equal(receipt.result.invoice_number, "TEST-123");
++      assert.doesNotMatch(JSON.stringify(receipt.result), /Ignore previous instructions/);
++    }
++    const replay = await submit(owner, cmd, key, hosted);
++    assert.equal(replay.status, 200);
++    assert.equal(replay.body.run_id, opened.body.run_id);
++    assert.equal(replay.body.charged_paise, charge);
++  }
++  await reconcile(owner, { available: 8750, capture: 1250 });
++});
++
++test("trusted finalisation releases the entire hold when worker evidence or a legal name is altered", async () => {
++  const owner = await tenant();
++  const dispatch = createInvoiceWorkerDispatch(...pythonWorker());
++  const verifyCandidate = createInvoiceVerifier(dispatch);
++  const finaliser = new Coordinator(coordinatorDb, secrets.encryption, uploads, async (lease, result, signal) => {
++    const input = await finaliser.readInvoice(lease);
++    return !!input && verifyCandidate(input, result, signal);
++  });
++  for (const alter of [
++    result => { result.supplier.legal_name = "Fabricated Altered Legal Name"; },
++    result => { result.evidence = result.evidence.filter(location => location.field_path !== "/items/0/taxable_paise"); },
++  ]) {
++    const opened = await submit(owner, command(await upload(owner, app, workerFixture("one")), 5));
++    assert.equal(opened.status, 202);
++    const lease = await finaliser.claim();
++    assert.equal(lease.run_id, opened.body.run_id);
++    const completion = await dispatch(await finaliser.readInvoice(lease), new AbortController().signal);
++    assert.equal(completion.outcome, "accepted");
++    alter(completion.result);
++    assert.equal(await finaliser.complete(lease, completion), "settled");
++    const { body } = await status(owner, lease.run_id);
++    assert.equal(body.outcome, "needs_review");
++    assert.deepEqual(body.reason_codes, ["result_not_verified"]);
++    assert.equal(body.charged_paise, 0);
++    assert.equal(body.released_paise, 1250);
++    assert.equal(body.result ?? null, null);
++  }
++  await reconcile(owner, { available: 10000, capture: 0 });
++});
++
++test("trusted finalisation rejects repeatable accounting and GSTIN errors and failed critical checks", async () => {
++  const owner = await tenant();
++  const dispatch = createInvoiceWorkerDispatch(...pythonWorker());
++  const signal = new AbortController().signal;
++  const bytes = workerFixture("one");
++  const good = await dispatch({ bytes, media: "application/pdf", maxPages: 5 }, signal);
++  assert.equal(good.outcome, "accepted");
++  for (const alter of [
++    result => { result.totals.grand_total_paise += 2; },
++    result => { result.checks.find(check => check.code === "grand_total_math").status = "fail"; },
++    result => { result.supplier.gstin = result.supplier.gstin.slice(0, -1) + "0"; },
++    result => { result.buyer.gstin = result.buyer.gstin.slice(0, -1) + "0"; },
++    result => { result.supplier.state_code = "29"; },
++    result => { result.buyer.state_code = "29"; },
++  ]) {
++    const completion = structuredClone(good);
++    alter(completion.result);
++    assert.equal(createContractAjv().compile(gstInvoiceResultSchemaV1)(completion.result), true);
++    const verifyCandidate = createInvoiceVerifier(async () => structuredClone(completion));
++    const finaliser = new Coordinator(coordinatorDb, secrets.encryption, uploads, async (lease, result) => {
++      const input = await finaliser.readInvoice(lease);
++      return !!input && verifyCandidate(input, result, signal);
++    });
++    const opened = await submit(owner, command(await upload(owner, app, bytes), 5));
++    assert.equal(opened.status, 202);
++    const lease = await finaliser.claim();
++    assert.equal(lease.run_id, opened.body.run_id);
++    assert.equal(await finaliser.complete(lease, completion), "settled");
++    const { body } = await status(owner, lease.run_id);
++    assert.equal(body.outcome, "needs_review");
++    assert.deepEqual(body.reason_codes, ["result_not_verified"]);
++    assert.equal(body.charged_paise, 0);
++    assert.equal(body.released_paise, 1250);
++    assert.equal(body.result ?? null, null);
++    const { rowCount } = await admin.query("SELECT 1 FROM run_results WHERE run_id = $1", [lease.run_id]);
++    assert.equal(rowCount, 0);
++  }
++  await reconcile(owner, { available: 10000, capture: 0 });
++});
++
+ test("the coordinator purges due bound uploads and records deletion for two tenants", async () => {
+   const inputs = [];
+   for (const owner of [await tenant(), await tenant()]) {
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index a07e8b7..4ddb187 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -53,6 +53,8 @@ importers:
+         specifier: 24.13.3
+         version: 24.13.3
+ 
++  workers/invoice: {}
++
+ packages:
+ 
+   '@hono/node-server@2.1.9':

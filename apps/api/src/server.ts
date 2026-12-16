@@ -6,6 +6,7 @@ import type { GstInvoiceResultV1 } from "@agent-store/shared";
 import { createApp } from "./app.js";
 import { Coordinator } from "./coordinator.js";
 import type { DispatchInvoice, InvoiceInput } from "./coordinator.js";
+import { createInvoiceVerifier, createInvoiceWorkerDispatch, createKataInvoiceDispatch } from "./invoice-worker.js";
 import { MeteringService } from "./service.js";
 import { TransientUploads } from "./uploads.js";
 
@@ -29,13 +30,28 @@ interface InvoiceAdapter {
 // independent evidence verifier. Both operations must honour the abort signal.
 async function loadAdapter(): Promise<InvoiceAdapter | undefined> {
   const path = process.env.APPROVED_INVOICE_ADAPTER;
+  const docker = process.env.INVOICE_KATA_DOCKER;
+  const image = process.env.INVOICE_KATA_IMAGE;
+  if (docker || image) {
+    if (!docker || !image || path || process.env.APPROVED_INVOICE_WORKER_LAUNCHER) {
+      throw new Error("Invoice Kata execution requires both runtime settings and a single adapter configuration");
+    }
+    const dispatch = createKataInvoiceDispatch(docker, image);
+    return { dispatch, verify: createInvoiceVerifier(dispatch) };
+  }
   if (!path) return;
   if (!isAbsolute(path)) throw new Error("The approved invoice adapter path must be absolute");
   const adapter = await import(pathToFileURL(path).href) as Partial<InvoiceAdapter>;
-  if (typeof adapter.dispatch !== "function" || typeof adapter.verify !== "function") {
-    throw new Error("The invoice adapter must export dispatch and verify");
+  const launcher = process.env.APPROVED_INVOICE_WORKER_LAUNCHER;
+  const args: unknown = launcher ? JSON.parse(process.env.APPROVED_INVOICE_WORKER_ARGS ?? "[]") : [];
+  if (!Array.isArray(args) || !args.every((arg: unknown) => typeof arg === "string" && !arg.includes("\0"))) {
+    throw new Error("Invalid invoice worker launcher arguments");
   }
-  return { dispatch: adapter.dispatch, verify: adapter.verify };
+  const dispatch = launcher ? createInvoiceWorkerDispatch(launcher, args) : adapter.dispatch;
+  if (typeof dispatch !== "function" || typeof adapter.verify !== "function") {
+    throw new Error("Invoice execution requires a dispatch function and an independent verifier");
+  }
+  return { dispatch, verify: adapter.verify };
 }
 
 const apiUrl = required("DATABASE_URL");

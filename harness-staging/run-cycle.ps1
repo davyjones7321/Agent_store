@@ -28,9 +28,13 @@ function Resolve-Tool([string] $Name) {
 function Invoke-Role([string] $Role, [string] $Context) {
     $policy = 'workspace-write'
     $effort = 'high'
-    if ($Role -eq 'coder') { $effort = 'medium' }
+    $model = 'gpt-6.2-astra'
+    if ($Role -eq 'coder') {
+        $effort = 'medium'
+        $model = 'gpt-6.2-sol'
+    }
     if ($Role -eq 'evaluator') { $policy = 'read-only' }
-    $cliArgs = @('exec', '--model', 'gpt-6.2-astra', '-c', "model_reasoning_effort=$effort",
+    $cliArgs = @('exec', '--model', $model, '-c', "model_reasoning_effort=$effort",
                  '--sandbox', $policy, '--output-last-message', $messagePath)
     if ($Role -eq 'evaluator') { $cliArgs += @('--output-schema', $schemaPath) }
     $instructions = Get-Content -LiteralPath (Join-Path $PSScriptRoot "agents/$Role.md") -Raw -Encoding UTF8
@@ -43,15 +47,19 @@ function Invoke-Role([string] $Role, [string] $Context) {
     return $message
 }
 
-function Invoke-Checks {
+function Invoke-Checks([string] $LogDir = '') {
     foreach ($name in 'build', 'test', 'typecheck') {
         Write-Host "Checking pnpm $name"
         # Windows PowerShell wraps native stderr in ErrorRecord when redirecting it.
         $ErrorActionPreference = 'Continue'
-        $tail = @(& $pnpm $name 2>&1 | Select-Object -Last 40)
+        $all = @(& $pnpm $name 2>&1 | ForEach-Object { [string] $_ })
         $code = $LASTEXITCODE
         $ErrorActionPreference = 'Stop'
-        $log = ($tail | ForEach-Object { [string] $_ }) -join "`n"
+        if ($LogDir) {
+            Write-EvidenceText (Join-Path $LogDir "check-$name.log") ($all -join "`n")
+        }
+        $tail = @($all | Select-Object -Last 40)
+        $log = $tail -join "`n"
         if ($log.Length -gt 5000) { $log = $log.Substring($log.Length - 5000) }
         [pscustomobject]@{ command = "pnpm $name"; exit_code = $code; output_tail = $log }
     }
@@ -93,34 +101,74 @@ function Publish-Report($Report) {
     }
 }
 
+function Write-EvidenceText([string] $Path, [string] $Content) {
+    $dir = Split-Path -Parent $Path
+    if ($dir -and !(Test-Path -LiteralPath $dir)) { [void][IO.Directory]::CreateDirectory($dir) }
+    [IO.File]::WriteAllText($Path, $Content, $OutputEncoding)
+}
+
+function Save-GitSnapshot([string] $IterDir) {
+    $gitCmd = Get-Command 'git' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (!$gitCmd -or !(Test-Path -LiteralPath (Join-Path $projectRoot '.git'))) { return }
+    $ErrorActionPreference = 'Continue'
+    $status = @(& $gitCmd.Source status --short --branch 2>&1) -join "`n"
+    $diff = @(& $gitCmd.Source diff 2>&1) -join "`n"
+    $ErrorActionPreference = 'Stop'
+    Write-EvidenceText (Join-Path $IterDir 'git-status.txt') $status
+    Write-EvidenceText (Join-Path $IterDir 'git-diff.patch') $diff
+}
+
 $lock = $null
 $exitCode = 1
+$startedAt = (Get-Date).ToUniversalTime().ToString('o')
+$runId = (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss') + '-' + ([guid]::NewGuid().ToString('N').Substring(0, 8))
+$evidenceRoot = Join-Path $PSScriptRoot 'evidence'
+$runEvidenceDir = Join-Path $evidenceRoot $runId
+$latestManifestPath = Join-Path $evidenceRoot 'latest-manifest.json'
+$iterationsRun = 0
+$finalVerdict = 'error'
+
 Push-Location -LiteralPath $projectRoot
 try {
     $lock = [IO.FileStream]::new((Join-Path $PSScriptRoot 'cycle.lock'),
         [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None,
         4096, [IO.FileOptions]::DeleteOnClose)
     [IO.File]::Delete($reportPath)
+    [void][IO.Directory]::CreateDirectory($runEvidenceDir)
     $codex = Resolve-Tool 'codex'
     $pnpm = Resolve-Tool 'pnpm'
     $feedback = 'First iteration.'
     for ($iteration = 1; $iteration -le $MaxIterations; $iteration++) {
+        $iterationsRun = $iteration
+        $iterDir = Join-Path $runEvidenceDir "iter-$iteration"
+        [void][IO.Directory]::CreateDirectory($iterDir)
         [IO.File]::Delete($reportPath)
         $handoff = Invoke-Role 'coder' $feedback
-        $checks = @(Invoke-Checks)
+        Write-EvidenceText (Join-Path $iterDir 'coder-handoff.md') $handoff
+        $checks = @(Invoke-Checks $iterDir)
         $evidence = ConvertTo-Json -InputObject $checks -Depth 4
-        $reply = Invoke-Role 'evaluator' "Coder handoff:`n$handoff`nVerified command results:`n$evidence"
+        Write-EvidenceText (Join-Path $iterDir 'checks.json') $evidence
+        $reply = Invoke-Role 'evaluator' "Coder handoff:`n$handoff`nVerified command results:`n$evidence`nFull command logs for this iteration are saved in: $iterDir"
         $review = Read-Review $reply
         $report = [ordered]@{ iteration = $iteration; verdict = $review.verdict; summary = $review.summary
             findings = $review.findings; checks = $checks; post_optimizer_checks = @() }
         Require-PassingChecks $report $checks
         Publish-Report $report
+        Write-EvidenceText (Join-Path $iterDir 'eval-report.json') (ConvertTo-Json -InputObject $report -Depth 6)
         $next = Invoke-Role 'optimizer' "Read the current evaluation at .codex/eval-report.json."
+        Write-EvidenceText (Join-Path $iterDir 'optimizer-handoff.md') $next
         if ($report.verdict -eq 'pass') {
-            $report.post_optimizer_checks = @(Invoke-Checks)
+            $report.post_optimizer_checks = @(Invoke-Checks (Join-Path $iterDir 'post-optimizer'))
             Require-PassingChecks $report $report.post_optimizer_checks
             Publish-Report $report
+            Write-EvidenceText (Join-Path $iterDir 'post-optimizer-checks.json') (ConvertTo-Json -InputObject $report.post_optimizer_checks -Depth 4)
+            Write-EvidenceText (Join-Path $iterDir 'eval-report.json') (ConvertTo-Json -InputObject $report -Depth 6)
+            Save-GitSnapshot $iterDir
+            $finalVerdict = $report.verdict
             if ($report.verdict -eq 'pass') { $exitCode = 0; break }
+        } else {
+            Save-GitSnapshot $iterDir
+            $finalVerdict = $report.verdict
         }
         $feedback = "Previous evaluation:`n$([IO.File]::ReadAllText($reportPath))`nOptimizer handoff:`n$next"
     }
@@ -128,7 +176,29 @@ try {
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)
 } finally {
-    try { [IO.File]::Delete($messagePath) } finally {
+    try {
+        if (Test-Path -LiteralPath $runEvidenceDir) {
+            $manifest = [ordered]@{
+                run_id = $runId
+                task = $Task
+                started_at = $startedAt
+                finished_at = (Get-Date).ToUniversalTime().ToString('o')
+                exit_code = $exitCode
+                final_verdict = $finalVerdict
+                iterations_run = $iterationsRun
+                evidence_dir = $runEvidenceDir
+                models = [ordered]@{
+                    coder = 'gpt-6.2-sol (medium)'
+                    evaluator = 'gpt-6.2-astra (high)'
+                    optimizer = 'gpt-6.2-astra (high)'
+                }
+            }
+            $manifestJson = ConvertTo-Json -InputObject $manifest -Depth 4
+            Write-EvidenceText (Join-Path $runEvidenceDir 'manifest.json') $manifestJson
+            Write-EvidenceText $latestManifestPath $manifestJson
+        }
+        [IO.File]::Delete($messagePath)
+    } finally {
         if ($lock) { $lock.Dispose() }
         Pop-Location
     }

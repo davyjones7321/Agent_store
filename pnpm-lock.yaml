@@ -53,6 +53,8 @@ importers:
         specifier: 24.13.3
         version: 24.13.3
 
+  workers/invoice: {}
+
 packages:
 
   '@hono/node-server@2.1.9':

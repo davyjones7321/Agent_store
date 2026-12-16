@@ -12,7 +12,7 @@ interface Run {
   budget_date: string; tool_id: string; version: number; pipeline_version: string;
 }
 interface Job { id: string; epoch: string; done_at: Date | null; attempt_count: number }
-type Failure = (typeof FAILURE_OUTCOMES)[number];
+type Failure = (typeof FAILURE_OUTCOMES)[number] | "timed_out";
 export type Completion = { outcome: "accepted"; result: unknown } | { outcome: Failure; reason_codes: string[] };
 export type Settlement = "settled" | "duplicate" | "stale";
 export interface InvoiceInput { bytes: Buffer; media: string; maxPages: number }
@@ -176,7 +176,8 @@ export class Coordinator {
         codes = ["result_not_verified"];
       }
     } else {
-      if (!FAILURE_OUTCOMES.includes(completion.outcome) || !Array.isArray(completion.reason_codes) ||
+      if (!(completion.outcome === "timed_out" || FAILURE_OUTCOMES.includes(completion.outcome)) ||
+          !Array.isArray(completion.reason_codes) ||
           completion.reason_codes.length > 20 ||
           !completion.reason_codes.every(code => typeof code === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(code))) {
         throw new TypeError("Invalid completion");

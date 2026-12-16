@@ -1,0 +1,15 @@
+{
+    "run_id":  "20261215-122610-51a286fd",
+    "task":  "Milestone 3 completion: Fix the remaining findings in .codex/eval-report.json and the 3 failing Python OCR tests (with Pillow/pypdf/pypdfium2/tesserocr installed and INVOICE_TESSDATA set): 1) In workers/invoice/extract.py, reject explicit reverse-charge declarations (e.g. \u0027Tax is payable by the recipient under RCM.\u0027) as unsupported at zero charge and add a hosted receipt regression requiring unsupported, zero capture, full release, and no stored result. 2) In apps/api/src/invoice-worker.ts, validate both GSTIN checksums and state prefixes in the trusted verifier, fix the check digits in apps/api/test/invoice-worker.test.mjs, and assert full release for a repeatable invalid identity. 3) Fix the 3 OCR fixture/threshold failures in workers/invoice/tests/test_invoice.py (test_png_and_jpeg_ocr and test_rotated_raster_evidence_uses_display_coordinates). 4) Ensure pnpm build, pnpm test (with POSTGRES_BIN and INVOICE_TESSDATA), and pnpm typecheck all exit 0, and record Milestone 3 completion in DECISIONS.md.",
+    "started_at":  "2026-12-15T12:26:10.7093403Z",
+    "finished_at":  "2026-12-15T13:11:06.4177251Z",
+    "exit_code":  1,
+    "final_verdict":  "revise",
+    "iterations_run":  3,
+    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261215-122610-51a286fd",
+    "models":  {
+                   "coder":  "gpt-6.2-sol (medium)",
+                   "evaluator":  "gpt-6.2-astra (high)",
+                   "optimizer":  "gpt-6.2-astra (high)"
+               }
+}

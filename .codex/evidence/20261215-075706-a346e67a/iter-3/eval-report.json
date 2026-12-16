@@ -1,0 +1,32 @@
+{
+    "iteration":  3,
+    "verdict":  "revise",
+    "summary":  "`pnpm build` and `pnpm typecheck` exited 0. `pnpm test` exited 1 because Python 3.13 could not import Pillow. The invoice fixtures, hosted receipts and PostgreSQL settlement assertions therefore remain unverified. Review also found two paths that can approve an ineligible invoice.",
+    "findings":  [
+                     "In `workers/invoice/extract.py:94`, the mapper discards a note such as `Tax is payable by the recipient under RCM.` The exclusion pattern misses this explicit reverse-charge declaration, so an otherwise valid invoice can be billed. Recognise the declaration and add a hosted receipt regression requiring `unsupported`, zero capture, full release and no stored result.",
+                     "In `apps/api/src/invoice-worker.ts:152`, the trusted verifier accepts the worker’s `gstin_state` pass labels when replay returns the same result. I ran the two verifier tests. Both passed, including the positive assertion at `apps/api/test/invoice-worker.test.mjs:70`, whose supplier and buyer GSTINs both end in `0` although their correct check digits are `2` and `T`. Validate both GSTIN checksums and state prefixes in the trusted verifier, correct the positive fixture, and assert full release for a repeatable invalid identity.",
+                     "The root test gate stopped at `workers/invoice/tests/fixtures.py:6` with `ModuleNotFoundError: No module named \u0027PIL\u0027`. Install `workers/invoice/requirements.txt` into the Python 3.13 interpreter selected by the harness, set `INVOICE_TESSDATA` and `POSTGRES_BIN`, and rerun the three root gates. Retain the receipt evidence showing that three physical pages under a five-page hold capture 750 paise and release 500, alongside the zero-charge cases and SQL assertions.",
+                     "The live isolation test at `apps/api/test/invoice-worker.test.mjs:143` was skipped. Run it on the configured Kata host with the pinned probe image and retain evidence that timeout removes the guest and its running descendant before the next tenant starts with clean scratch. Once the release evidence and root gates pass, record Milestone 3 completion in `DECISIONS.md`, where H16 still marks it incomplete.",
+                     "pnpm test exited with code 1."
+                 ],
+    "checks":  [
+                   {
+                       "command":  "pnpm build",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\nScope: 3 of 4 workspace projects\nworkers/invoice build$ node python.mjs --check\npackages/shared build$ tsc -p tsconfig.json\nworkers/invoice build: Done\npackages/shared build: Done\napps/api build$ tsc -p tsconfig.json\napps/api build: Done"
+                   },
+                   {
+                       "command":  "pnpm test",
+                       "exit_code":  1,
+                       "output_tail":  "✔ red test evidence overrides a model pass (1983.3707ms)\n✔ post-red test evidence overrides a model pass (2224.5411ms)\n✔ malformed stops before Optimizer and cannot reuse an old review (1640.081ms)\n✔ no-report stops before Optimizer and cannot reuse an old review (1699.54ms)\n✔ cli-error stops before Optimizer and cannot reuse an old review (1548.7782ms)\nℹ tests 7\nℹ suites 0\nℹ pass 7\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 16600.4223\nScope: 3 of 4 workspace projects\nworkers/invoice test$ node python.mjs -m unittest discover -s tests -v\npackages/shared test$ tsc -p tsconfig.json \u0026\u0026 node --test test/*.test.mjs\nworkers/invoice test: test_invoice (unittest.loader._FailedTest.test_invoice) ... ERROR\nworkers/invoice test: ======================================================================\nworkers/invoice test: ERROR: test_invoice (unittest.loader._FailedTest.test_invoice)\nworkers/invoice test: ----------------------------------------------------------------------\nworkers/invoice test: ImportError: Failed to import test module: test_invoice\nworkers/invoice test: Traceback (most recent call last):\nworkers/invoice test:   File \"C:\\Users\\DavyJ\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\unittest\\loader.py\", line 403, in _find_test_path\nworkers/invoice test:     module = self._get_module_from_name(name)\nworkers/invoice test:   File \"C:\\Users\\DavyJ\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\unittest\\loader.py\", line 346, in _get_module_from_name\nworkers/invoice test:     __import__(name)\nworkers/invoice test:     ~~~~~~~~~~^^^^^^\nworkers/invoice test:   File \"C:\\Users\\DavyJ\\Desktop\\agent-store\\workers\\invoice\\tests\\test_invoice.py\", line 10, in \u003cmodule\u003e\nworkers/invoice test:     from fixtures import HEADER, NOTE, REVERSE_CHARGE_NOTE, ROW, TOTALS, pdf, raster\nworkers/invoice test:   File \"C:\\Users\\DavyJ\\Desktop\\agent-store\\workers\\invoice\\tests\\fixtures.py\", line 6, in \u003cmodule\u003e\nworkers/invoice test:     from PIL import Image, ImageDraw, ImageFont\nworkers/invoice test: ModuleNotFoundError: No module named \u0027PIL\u0027\nworkers/invoice test: ----------------------------------------------------------------------\nworkers/invoice test: Ran 1 test in 0.000s\nworkers/invoice test: FAILED (errors=1)\nworkers/invoice test: Failed\nC:\\Users\\DavyJ\\Desktop\\agent-store\\workers\\invoice:\n ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @agent-store/invoice-worker@ test: `node python.mjs -m unittest discover -s tests -v`\nExit status 1\n ELIFECYCLE  Test failed. See above for more details."
+                   },
+                   {
+                       "command":  "pnpm typecheck",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\nScope: 3 of 4 workspace projects\nworkers/invoice typecheck$ node python.mjs --check\npackages/shared typecheck$ tsc -p tsconfig.json --noEmit\nworkers/invoice typecheck: Done\npackages/shared typecheck: Done\napps/api typecheck$ tsc -p tsconfig.json --noEmit\napps/api typecheck: Done"
+                   }
+               ],
+    "post_optimizer_checks":  [
+
+                              ]
+}

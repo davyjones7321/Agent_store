@@ -1,0 +1,31 @@
+{
+    "iteration":  1,
+    "verdict":  "revise",
+    "summary":  "Both H19 hosted regressions passed. Each affirmative RCM note produced an `unsupported` receipt, captured zero paise, released all 1,250 paise, and stored no result. `Note: RCM: No` remained supported. Build, typecheck, and OCR passed. The live Kata probe skipped as expected on Windows. The root test exited 1 in the deadline sweeper test, before the standalone PostgreSQL assertions ran.",
+    "findings":  [
+                     "At `apps/api/test/integration.test.mjs:443`, the overdue receipt was still `queued` after the 9.5-second polling window while another tenant’s account was locked. Diagnose the sweep under contention and verify that the unlocked tenant’s receipt becomes `expired` with `timed_out` and all 250 paise released. Rerun `pnpm test` through the final SQL assertions. [Full test log](.codex/evidence/20261215-131140-21e1f6e9/iter-1/check-test.log)",
+                     "In `.codex/run-cycle.ps1`, the post-Optimizer checks write to the same `check-*.log` paths as the checks reviewed by the Evaluator. Preserve `iter-\u003cn\u003e/check-test.log` and write the final checks under distinct names or in a subdirectory so both runs remain verifiable.",
+                     "The H20 entry at `DECISIONS.md:142` describes the Coder’s local dependency and PostgreSQL startup failures. The harness subsequently started PostgreSQL and passed OCR and hosted settlement. Once all three root gates pass, record Windows dev-host completion and link the passing full test log. Keep the local Kata skip and the outstanding Linux release-host probe explicit.",
+                     "pnpm test exited with code 1."
+                 ],
+    "checks":  [
+                   {
+                       "command":  "pnpm build",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\nScope: 3 of 4 workspace projects\nworkers/invoice build$ node python.mjs --check\npackages/shared build$ tsc -p tsconfig.json\nworkers/invoice build: Done\npackages/shared build: Done\napps/api build$ tsc -p tsconfig.json\napps/api build: Done"
+                   },
+                   {
+                       "command":  "pnpm test",
+                       "exit_code":  1,
+                       "output_tail":  "apps/api test:     expected: \u0027expired\u0027,\napps/api test:     operator: \u0027strictEqual\u0027,\napps/api test:     diff: \u0027simple\u0027\napps/api test:   }\napps/api test: API integration tests failed\napps/api test: 1 !== 0\napps/api test: 2026-12-15 18:49:08.887 IST [9716] LOG:  starting PostgreSQL 17.12 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit\napps/api test: 2026-12-15 18:49:08.889 IST [9716] LOG:  listening on IPv4 address \"127.0.0.1\", port 54342\napps/api test: 2026-12-15 18:49:08.965 IST [9556] LOG:  database system was shut down at 2026-12-15 18:49:04 IST\napps/api test: 2026-12-15 18:49:09.009 IST [9716] LOG:  database system is ready to accept connections\napps/api test: 2026-12-15 18:49:16.872 IST [18320] WARNING:  there is no transaction in progress\napps/api test: 2026-12-15 18:49:36.616 IST [19860] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 18:49:36.616 IST [16236] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 18:49:36.616 IST [19972] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 18:49:36.637 IST [18428] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 18:49:36.637 IST [7000] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 18:50:00.184 IST [7420] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 18:50:00.185 IST [19824] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 18:50:00.185 IST [18184] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 18:50:16.144 IST [15080] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 18:50:16.144 IST [4380] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: 2026-12-15 18:50:16.144 IST [18500] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.\napps/api test: \t\napps/api test: waiting for server to shut down....... done\napps/api test: server stopped\napps/api test: Failed\nC:\\Users\\DavyJ\\Desktop\\agent-store\\apps\\api:\n ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @agent-store/api@0.0.0 test: `tsc -p tsconfig.json \u0026\u0026 node --test test/invoice-worker.test.mjs \u0026\u0026 node ../../db/tests/run-postgres.mjs --api`\nExit status 1\n ELIFECYCLE  Test failed. See above for more details."
+                   },
+                   {
+                       "command":  "pnpm typecheck",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\nScope: 3 of 4 workspace projects\nworkers/invoice typecheck$ node python.mjs --check\npackages/shared typecheck$ tsc -p tsconfig.json --noEmit\nworkers/invoice typecheck: Done\npackages/shared typecheck: Done\napps/api typecheck$ tsc -p tsconfig.json --noEmit\napps/api typecheck: Done"
+                   }
+               ],
+    "post_optimizer_checks":  [
+
+                              ]
+}

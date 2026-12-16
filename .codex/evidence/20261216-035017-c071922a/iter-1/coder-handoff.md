@@ -1,0 +1,10 @@
+Implemented both H25 fixes.
+
+- The mapper recognizes `Subject to RCM.` after payment terms in the same note. The hosted regression requires an `unsupported` receipt, zero capture, 1,250 paise released, and no stored result. [Mapper](/C:/Users/DavyJ/Desktop/agent-store/workers/invoice/extract.py:76) · [Fabricated fixture](/C:/Users/DavyJ/Desktop/agent-store/workers/invoice/tests/fixtures.py:113) · [Hosted test](/C:/Users/DavyJ/Desktop/agent-store/apps/api/test/integration.test.mjs:695)
+- The trusted verifier requires the printed `SGST` or `UTGST` kind and its source location. Settlement regressions cover 900 paise of SGST with a null kind and a separate missing-location case. Both require `needs_review`, zero capture, full release, and no stored result even when replay agrees. [Verifier](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/invoice-worker.ts:207) · [Settlement tests](/C:/Users/DavyJ/Desktop/agent-store/apps/api/test/integration.test.mjs:767) · [Verifier tests](/C:/Users/DavyJ/Desktop/agent-store/apps/api/test/invoice-worker.test.mjs:114)
+
+**Evaluator handoff.** All 10 runnable focused API tests, all seven harness tests, and both TypeScript workspace typechecks passed. The live Kata probe skipped on Windows and remains a Linux release-host gate. [Focused API log](/C:/Users/DavyJ/AppData/Local/Temp/agent-store-coder-h25/iter-1/check-focused.log)
+
+All three root gates exited 1 because this session could not launch Python 3.13. The separate PostgreSQL run hit Windows restricted-token error 87, and the escalation request failed. OCR and the new hosted receipt regressions still need a full Windows run. [Current full test log](/C:/Users/DavyJ/AppData/Local/Temp/agent-store-coder-h25/iter-1/check-test.log) · [PostgreSQL log](/C:/Users/DavyJ/AppData/Local/Temp/agent-store-coder-h25/iter-1/check-postgres.log)
+
+Windows sign-off remains pending. The latest reviewed log predates these fixes. The Optimizer owns the `DECISIONS.md` entry after a passing Evaluator run. [Latest reviewed test log](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261216-025957-0e275dab/iter-3/check-test.log)

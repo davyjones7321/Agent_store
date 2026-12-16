@@ -1,0 +1,9 @@
+**Coder handoff — Windows Milestone 3 sign-off remains pending.**
+
+Updated the [deadline sweeper test](/C:/Users/DavyJ/Desktop/agent-store/apps/api/test/integration.test.mjs:438) to observe settlement without taking the account lock. It still holds a different tenant’s account lock and checks through the API that the overdue receipt expires, captures zero, and releases all 250 paise. The changed test awaits a PostgreSQL rerun.
+
+- Shared and API builds and typechecks passed. Shared tests and focused invoice verifier tests passed, including supplier and buyer GSTIN checksum checks. The live Kata probe skipped because `INVOICE_KATA_PROBE_IMAGE` was unset.
+- All three root gates exited 1 because this session could not launch Python 3.13. The standalone PostgreSQL check initialized a cluster, but Windows refused `pg_ctl` restricted-token creation before migrations and RLS assertions could run. Escalation requests for Python access and PostgreSQL startup failed. [Full local test log](/C:/Users/DavyJ/AppData/Local/Temp/agent-store-coder-a38b27a970444072abe5b28ce2e374b8/iter-1/check-test.log) · [PostgreSQL log](/C:/Users/DavyJ/AppData/Local/Temp/agent-store-coder-a38b27a970444072abe5b28ce2e374b8/iter-1/check-postgres.log)
+- The prior reviewed run passed OCR and hosted settlement. Both H19 declarations returned `unsupported`, captured zero, released 1,250 paise each, and stored no result. That run stopped at the sweeper test before the standalone SQL assertions. [Full reviewed `iter-1/check-test.log`](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261215-131140-21e1f6e9/iter-1/check-test.log)
+
+`DECISIONS.md` remains with the Optimizer. Windows completion requires three green root gates. The Linux release-host probe still needs to show a running descendant before timeout, guest removal, and clean scratch for the next tenant.

@@ -1,0 +1,29 @@
+{
+    "iteration":  3,
+    "verdict":  "revise",
+    "summary":  "All three iteration 3 Windows gates exited 0. The reviewed suite passed Tesseract OCR, both GSTIN checksum checks, H19 hosted settlement, PostgreSQL migrations and non-owner RLS assertions. Two billing defects still block Milestone 3 sign-off. The live Kata probe skipped because `INVOICE_KATA_PROBE_IMAGE` was unset and remains a Linux release-host gate. [Full reviewed iteration 3 test log](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261216-025957-0e275dab/iter-3/check-test.log)",
+    "findings":  [
+                     "The mapper discards the affirmative declaration in `Note: Payment terms: 30 days. Subject to RCM.` Its `Subject to RCM` rule requires the start of the note or a preceding `is` or `are`, so it misses the second sentence. Recognise the declaration at a sentence boundary and add a hosted regression requiring `unsupported`, zero capture, release of all 1,250 paise and no stored result. [extract.py](/C:/Users/DavyJ/Desktop/agent-store/workers/invoice/extract.py:79)",
+                     "The trusted verifier accepted a schema-valid intra-state invoice with 900 paise of SGST and `local_tax_kind: null` when replay agreed. The contract permits null only when neither SGST nor UTGST applies. Require the applicable printed local tax kind and its source location before capture. Add a settlement regression requiring `needs_review`, zero capture, full release and no stored result. [invoice-worker.ts](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/invoice-worker.ts:179)"
+                 ],
+    "checks":  [
+                   {
+                       "command":  "pnpm build",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\nScope: 3 of 4 workspace projects\nworkers/invoice build$ node python.mjs --check\npackages/shared build$ tsc -p tsconfig.json\nworkers/invoice build: Done\npackages/shared build: Done\napps/api build$ tsc -p tsconfig.json\napps/api build: Done"
+                   },
+                   {
+                       "command":  "pnpm test",
+                       "exit_code":  0,
+                       "output_tail":  "SET\n set_config \n------------\n \n(1 row)\n\n              account_id              |              upload_id               |                              object_version                               \n--------------------------------------+--------------------------------------+---------------------------------------------------------------------------\n 5260ccf5-6bba-456f-86f9-efe66968e588 | 35a71b87-895a-4f9b-9a8f-f311f8552596 | 32079852-3785-43ae-9b8d-14c26d99a0ec:efb8b00b-6930-4943-9a99-f791802ab39f\n(1 row)\n\n coordinator_finish_upload_purge \n---------------------------------\n \n(1 row)\n\n              set_config              \n--------------------------------------\n 5260ccf5-6bba-456f-86f9-efe66968e588\n(1 row)\n\nSET CONSTRAINTS\n coordinator_prepare_upload_purge \n----------------------------------\n t\n(1 row)\n\nSET CONSTRAINTS\n coordinator_finish_upload_purge \n---------------------------------\n \n(1 row)\n\nRESET\nDO\nROLLBACK\nPostgreSQL v1 terminal outcome compatibility\n[\"accepted\",\"needs_review\",\"unsupported\",\"blocked\",\"no_content\",\"failed\",\"cancelled\",\"timed_out\"]\nwaiting for server to shut down..... done\nserver stopped"
+                   },
+                   {
+                       "command":  "pnpm typecheck",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\nScope: 3 of 4 workspace projects\nworkers/invoice typecheck$ node python.mjs --check\npackages/shared typecheck$ tsc -p tsconfig.json --noEmit\nworkers/invoice typecheck: Done\npackages/shared typecheck: Done\napps/api typecheck$ tsc -p tsconfig.json --noEmit\napps/api typecheck: Done"
+                   }
+               ],
+    "post_optimizer_checks":  [
+
+                              ]
+}
