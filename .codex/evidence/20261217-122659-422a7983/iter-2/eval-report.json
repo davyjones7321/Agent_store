@@ -1,0 +1,30 @@
+{
+    "iteration":  2,
+    "verdict":  "revise",
+    "summary":  "All three Windows gates exited 0. PostgreSQL verified the webhook-first refund, the second-key admission block, and refund-total replays at 0, 101 and 102 paise with an unchanged journal. Two related recovery paths still block Milestone 4 sign-off. [Gate results](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261217-122659-422a7983/iter-2/checks.json) · [Full reviewed test log](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261217-122659-422a7983/iter-2/check-test.log)",
+    "findings":  [
+                     "If the refund worker discovers the full 11,800-paise external refund before its webhook arrives, a 250-paise shortfall makes `postReversal` return true. The caller then rolls back the valid 9,750-paise debit, billing adjustment and reservation release. Each retry repeats the rollback while the webhook is missing. Distinguish a successfully recorded shortfall from a failed posting. Test this delivery order with 250 paise consumed and verify zero pending and available credit, 9,750 reversed, one adjustment and a 250-paise shortfall across retries. [Refund recovery](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/payments.ts:597)",
+                     "When a failed release freezes the account during key revocation, the DELETE handler continues processing only the revoked key’s runs. A healthy hold already open under a second key therefore retains its credit and daily budget reservations when DELETE returns. On transition to an account freeze, release healthy open runs across the account in the same transaction. Extend the regression with an existing second-key lease and verify immediate release of both budgets, rejection of stale completion and continued blocking of new admissions. [Revocation handler](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/owner.ts:172)",
+                     "H32 still records Milestone 4 sign-off as pending. After the recovery fixes pass review, the Optimizer should record Windows completion, link that iteration’s full test log and gate results, and retain the qualification that live Razorpay settlement remains unverified. [Decision log](/C:/Users/DavyJ/Desktop/agent-store/DECISIONS.md:154)"
+                 ],
+    "checks":  [
+                   {
+                       "command":  "pnpm build",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\nScope: 4 of 5 workspace projects\nworkers/invoice build$ node python.mjs --check\napps/web build$ next build --webpack\npackages/shared build$ tsc -p tsconfig.json\nworkers/invoice build: Done\npackages/shared build: Done\napps/web build: ▲ Next.js 16.2.12 (webpack)\napps/web build:   Creating an optimized production build ...\napps/web build: ✓ Compiled successfully in 3.3s\napps/web build:   Running TypeScript ...\napps/web build:   Finished TypeScript in 4.6s ...\napps/web build:   Collecting page data using 7 workers ...\napps/web build:   Generating static pages using 7 workers (0/5) ...\napps/web build:   Generating static pages using 7 workers (1/5) \napps/web build:   Generating static pages using 7 workers (2/5) \napps/web build:   Generating static pages using 7 workers (3/5) \napps/web build: ✓ Generating static pages using 7 workers (5/5) in 1076ms\napps/web build:   Finalizing page optimization ...\napps/web build:   Collecting build traces ...\napps/web build: Route (app)\napps/web build: ┌ ○ /\napps/web build: ├ ○ /_not-found\napps/web build: ├ ƒ /auth/[action]\napps/web build: ├ ƒ /checkout\napps/web build: ├ ƒ /gateway/[...path]\napps/web build: └ ○ /owner\napps/web build: ○  (Static)   prerendered as static content\napps/web build: ƒ  (Dynamic)  server-rendered on demand\napps/web build: Done\napps/api build$ tsc -p tsconfig.json\napps/api build: Done"
+                   },
+                   {
+                       "command":  "pnpm test",
+                       "exit_code":  0,
+                       "output_tail":  "SET\n set_config \n------------\n \n(1 row)\n\n              account_id              |              upload_id               |                              object_version                               \n--------------------------------------+--------------------------------------+---------------------------------------------------------------------------\n 51dbbda4-2ec9-4dcb-968c-9ed59cb066df | 099d76b9-685f-4f98-88d6-4bf97bbc6d83 | a61e857d-f93e-470f-a37f-90ebdc9a5405:06696120-2d83-428b-b35d-175bb38ab1ea\n(1 row)\n\n coordinator_finish_upload_purge \n---------------------------------\n \n(1 row)\n\n              set_config              \n--------------------------------------\n 51dbbda4-2ec9-4dcb-968c-9ed59cb066df\n(1 row)\n\nSET CONSTRAINTS\n coordinator_prepare_upload_purge \n----------------------------------\n t\n(1 row)\n\nSET CONSTRAINTS\n coordinator_finish_upload_purge \n---------------------------------\n \n(1 row)\n\nRESET\nDO\nROLLBACK\nPostgreSQL v1 terminal outcome compatibility\n[\"accepted\",\"needs_review\",\"unsupported\",\"blocked\",\"no_content\",\"failed\",\"cancelled\",\"timed_out\"]\nwaiting for server to shut down..... done\nserver stopped"
+                   },
+                   {
+                       "command":  "pnpm typecheck",
+                       "exit_code":  0,
+                       "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\nScope: 4 of 5 workspace projects\nworkers/invoice typecheck$ node python.mjs --check\napps/web typecheck$ tsc --noEmit\npackages/shared typecheck$ tsc -p tsconfig.json --noEmit\nworkers/invoice typecheck: Done\napps/web typecheck: Done\npackages/shared typecheck: Done\napps/api typecheck$ tsc -p tsconfig.json --noEmit\napps/api typecheck: Done"
+                   }
+               ],
+    "post_optimizer_checks":  [
+
+                              ]
+}

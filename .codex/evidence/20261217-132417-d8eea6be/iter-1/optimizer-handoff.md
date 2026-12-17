@@ -1,0 +1,5 @@
+Recorded Milestone 4 completion on the Windows development host in [DECISIONS.md H35](/C:/Users/DavyJ/Desktop/agent-store/DECISIONS.md:157), closing H34. Live Razorpay settlement remains unverified.
+
+The PostgreSQL regression changed only the account reservation from 750 to 749 paise. Revocation froze spending, released both healthy 250-paise holds with zero charge, and rejected all three stale completions. The second key received `403 spend_blocked` until reconciliation and explicit unfreeze, then received `202`. [Full reviewed test log](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261217-132417-d8eea6be/iter-1/check-test.log)
+
+The Evaluator passed iteration 1 with no findings. `pnpm build`, `pnpm test` and `pnpm typecheck` each exited 0. No Coder action remains. Control returns to the runner for post-Optimizer checks. [Evaluator report](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261217-132417-d8eea6be/iter-1/eval-report.json) · [Gate exit codes](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261217-132417-d8eea6be/iter-1/checks.json)

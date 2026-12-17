@@ -1,0 +1,9 @@
+Implemented the Milestone 4 revisions. **The payment and browser regressions passed. Full milestone sign-off remains pending.**
+
+- Verified Razorpay reversals now post against the original purchase lot, record any shortfall, and freeze the account. Unmatched captures and bank receipts create reconciliation cases. A definitive refund rejection releases the reservation once, while an ambiguous reply leaves it pending. [Payments](C:/Users/DavyJ/Desktop/agent-store/apps/api/src/payments.ts) · [Reconciliation](C:/Users/DavyJ/Desktop/agent-store/db/migrations/005_reconciliation.sql)
+- Deleting a live input cancels the run, releases its full hold, and fences stale completions. Owners can dispute a charge by run ID without sending invoice content. [Deletion migration](C:/Users/DavyJ/Desktop/agent-store/db/migrations/004_owner_payments.sql:90) · [Dispute endpoint](C:/Users/DavyJ/Desktop/agent-store/apps/api/src/owner.ts:189)
+- Checkout runs in a sandboxed frame. The browser test verified that the checkout script cannot read a newly issued key or a displayed invoice, and that returning from checkout refreshes order status. It used controlled Razorpay responses. [Browser test](C:/Users/DavyJ/Desktop/agent-store/apps/web/test/checkout.test.mjs:95)
+
+The web build, tests, and typecheck passed, along with API build and typecheck, shared contract tests, and PostgreSQL assertions. On native PostgreSQL, 15 integration tests passed and four Python-backed tests could not start. The root gates remain blocked by unavailable Python 3.13 and a sandbox error when `pg_ctl` starts the cluster. The native checks ran with `postgres.exe` started directly. Escalation requests failed.
+
+The [DECISIONS.md](C:/Users/DavyJ/Desktop/agent-store/DECISIONS.md:149) completion entry remains pending a green root run and Evaluator review.

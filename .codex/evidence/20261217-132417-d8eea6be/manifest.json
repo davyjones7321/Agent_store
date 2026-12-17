@@ -1,0 +1,15 @@
+{
+    "run_id":  "20261217-132417-d8eea6be",
+    "task":  "Milestone 4 H34 fix and sign-off: Address the sole remaining finding in DECISIONS.md H34 and .codex/evidence/20261217-122659-422a7983/iter-3/eval-report.json: In the key-revocation transaction under the account lock, compare account reserved_paise with the sum of all outstanding holds across the account and freeze account spending on any mismatch. Add a regression with three 250-paise holds (two on the revoked key, one on a second key) where only the account balance has 749 paise reserved: verify healthy releases still occur and the second key cannot admit work until reconciliation. Ensure pnpm build, pnpm test (with POSTGRES_BIN and INVOICE_TESSDATA), and pnpm typecheck all exit 0, link the full reviewed iter-\u003cn\u003e/check-test.log, and record Milestone 4 completion in DECISIONS.md.",
+    "started_at":  "2026-12-17T13:24:17.4747713Z",
+    "finished_at":  "2026-12-17T13:40:16.2894495Z",
+    "exit_code":  0,
+    "final_verdict":  "pass",
+    "iterations_run":  1,
+    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261217-132417-d8eea6be",
+    "models":  {
+                   "coder":  "gpt-6.2-sol (medium)",
+                   "evaluator":  "gpt-6.2-astra (high)",
+                   "optimizer":  "gpt-6.2-astra (high)"
+               }
+}

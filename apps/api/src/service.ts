@@ -136,8 +136,10 @@ export class MeteringService {
         if (hold > command.max_price_paise) throw new ApiError(409, "price_ceiling", "The hold exceeds the caller ceiling.");
         if (hold > paise(key.call_cap_paise)) throw new ApiError(403, "call_cap", "The hold exceeds the key call cap.");
         const { rows: [upload] } = await db.query<{ expired: boolean; bound_run_id: string | null; object_version: string | null }>(`
-          SELECT purged_at IS NOT NULL OR expires_at <= clock_timestamp() AS expired, bound_run_id, object_version
-          FROM uploads WHERE (account_id,key_id,id) = ($1,$2,$3) AND object_ready FOR UPDATE`, [id.account_id, id.key_id, uploadId]);
+          SELECT u.purged_at IS NOT NULL OR u.expires_at <= clock_timestamp() OR EXISTS (
+            SELECT 1 FROM deletion_queue d WHERE (d.account_id,d.upload_id) = (u.account_id,u.id)
+          ) AS expired,u.bound_run_id,u.object_version
+          FROM uploads u WHERE (u.account_id,u.key_id,u.id) = ($1,$2,$3) AND u.object_ready FOR UPDATE`, [id.account_id, id.key_id, uploadId]);
         if (!upload) throw missing();
         if (upload.expired || !this.uploads.owns(upload.object_version)) {
           throw new ApiError(410, "upload_expired", "The sealed upload has expired.");
@@ -246,28 +248,46 @@ export class MeteringService {
   }
 
   async usage(id: Principal, cursor?: string): Promise<UsagePageV1> {
+    return this.usageForAccount(id.account_id,cursor,id);
+  }
+
+  async usageForAccount(account: string, cursor?: string, id?: Principal, includeResults = true): Promise<UsagePageV1> {
     if (cursor !== undefined && !validId(cursor)) throw new ApiError(400, "invalid_cursor", "The usage cursor is invalid.");
-    const { rows, mayReadResults } = await transaction(this.pool, id.account_id, async db => {
-      const { key } = await lockPolicy(db, id);
-      authorize(id, key, "usage:read");
-      const mayReadResults = key.scopes.includes("runs:read");
-      if (cursor && !(await db.query("SELECT 1 FROM runs WHERE (account_id,key_id,id) = ($1,$2,$3)",
-        [id.account_id, id.key_id, cursor])).rowCount) throw missing();
+    const { rows, mayReadResults } = await transaction(this.pool,account,async db => {
+      let mayReadResults = includeResults;
+      if (id) {
+        const { key } = await lockPolicy(db,id);
+        authorize(id,key,"usage:read");
+        mayReadResults &&= key.scopes.includes("runs:read");
+      }
+      const filter = "account_id = $1 AND ($2::uuid IS NULL OR key_id = $2)";
+      const params = [account,id?.key_id ?? null,cursor ?? null];
+      if (cursor && !(await db.query(`SELECT 1 FROM runs WHERE ${filter} AND id = $3`,params)).rowCount) throw missing();
       const result = await db.query<ReceiptRow>(`
         SELECT ${mayReadResults ? receiptColumns : `${receiptMetadata}, NULL AS ciphertext, NULL AS purge_at`}
         ${mayReadResults ? receiptTables : "FROM runs r"}
-        WHERE (r.account_id,r.key_id) = ($1,$2) AND ($3::uuid IS NULL OR
-          (r.created_at,r.id) < (SELECT created_at,id FROM runs WHERE (account_id,key_id,id) = ($1,$2,$3)))
-        ORDER BY r.created_at DESC,r.id DESC LIMIT 51`, [id.account_id, id.key_id, cursor ?? null]);
+        WHERE r.account_id = $1 AND ($2::uuid IS NULL OR r.key_id = $2) AND ($3::uuid IS NULL OR
+          (r.created_at,r.id) < (SELECT created_at,id FROM runs WHERE ${filter} AND id = $3))
+        ORDER BY r.created_at DESC,r.id DESC LIMIT 51`,params);
       return { rows: result.rows, mayReadResults };
     });
     const receipts = rows.slice(0, 50).map(row => {
-      const receipt = this.receipt(id.account_id, row);
+      const receipt = this.receipt(account,row);
       if (mayReadResults || receipt.state !== "succeeded") return receipt;
       const { result: _result, result_expires_at: _expiry, result_expired: _expired, ...metadata } = receipt;
       return metadata;
     });
     return { receipts, next_cursor: rows.length > 50 ? rows[49]!.id : null };
+  }
+
+  async ownerStatus(account: string, run: string): Promise<RunReceiptV1> {
+    if (!validId(run)) throw new ApiError(400,"invalid_run_id","A UUID run ID is required.");
+    const row = await transaction(this.pool,account,async db => {
+      const result = await db.query<ReceiptRow>(`SELECT ${receiptColumns} ${receiptTables} WHERE (r.account_id,r.id) = ($1,$2)`,[account,run]);
+      return result.rows[0];
+    });
+    if (!row) throw missing();
+    return this.receipt(account,row);
   }
 
   async requireUploadScope(id: Principal) {

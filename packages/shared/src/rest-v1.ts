@@ -143,6 +143,9 @@ export interface OrderV1 {
   gross_paise: 11800;
   state: (typeof ORDER_STATES)[number];
   checkout_reference?: string;
+  checkout_public_key?: string;
+  billing_document_id?: string;
+  refunds?: { id: string; state: (typeof REFUND_STATES)[number]; net_paise: number; tax_paise: number; gross_paise: number }[];
 }
 export interface RefundRequestV1 { net_paise: number; reason: string }
 export interface CaseReceiptV1 { case_id: string; status: (typeof REFUND_STATES)[number] }
@@ -282,7 +285,7 @@ export const restSchemasV1 = {
   submitWebRead: versioned("rest-submit-web-read", webSubmit),
   receipt: versioned("rest-run-receipt", runReceiptShapeV1),
   balance: versioned("rest-balance", balanceShapeV1),
-  usageQuery: versioned("rest-usage-query", closedObject({ cursor }, [])),
+  usageQuery: versioned("rest-usage-query",closedObject({ cursor,format:{ enum:["csv","json"] } },[])),
   usage: versioned("rest-usage", closedObject({
     receipts: { type: "array", maxItems: 50, items: {
       oneOf: [...runReceiptShapeV1.oneOf, closedObject(acceptedInvoice), closedObject(acceptedWebRead)],
@@ -298,6 +301,13 @@ export const restSchemasV1 = {
     gross_paise: literal(11800),
     state: { enum: ORDER_STATES },
     checkout_reference: boundedString(512),
+    checkout_public_key: boundedString(128),
+    billing_document_id: uuidSchema,
+    refunds: {
+      type: "array",items:closedObject({
+        id:uuidSchema,state:{ enum:REFUND_STATES },net_paise:positivePaiseSchema,tax_paise:paiseSchema,gross_paise:positivePaiseSchema,
+      }),
+    },
   }, ["order_id", "currency", "net_paise", "tax_paise", "gross_paise", "state"])),
   refundRequest: versioned("rest-refund-request", closedObject({
     net_paise: positivePaiseSchema, reason: reasonCodeSchema,

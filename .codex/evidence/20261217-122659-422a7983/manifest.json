@@ -1,0 +1,15 @@
+{
+    "run_id":  "20261217-122659-422a7983",
+    "task":  "Milestone 4 final fixes and sign-off: Address the three remaining monetary findings in .codex/evidence/20261217-042153-239bff7b/iter-3/eval-report.json: 1) Settle an owner refund reservation atomically with an external reversal already recorded by webhook (after a full 11800-paise refund and retries, verify zero pending and available credit, one billing adjustment, and exactly 10000 paise reversed). 2) Freeze account spending in the key-revocation transaction when a 250-paise hold has only 249 paise reserved, preserving healthy releases and verifying a second key cannot admit work until reconciliation. 3) Compare provider and ledger refund totals in both directions on funding replay (for 102 paise refunded locally, reconcile persistent provider totals of 0 or 101, accept 102, and verify an unchanged journal across redeliveries). Ensure pnpm build, pnpm test (with POSTGRES_BIN and INVOICE_TESSDATA), and pnpm typecheck all exit 0, link the full reviewed iter-\u003cn\u003e/check-test.log, and record Milestone 4 completion in DECISIONS.md.",
+    "started_at":  "2026-12-17T12:26:59.6268206Z",
+    "finished_at":  "2026-12-17T13:24:03.0487346Z",
+    "exit_code":  1,
+    "final_verdict":  "revise",
+    "iterations_run":  3,
+    "evidence_dir":  "C:\\Users\\DavyJ\\Desktop\\agent-store\\.codex\\evidence\\20261217-122659-422a7983",
+    "models":  {
+                   "coder":  "gpt-6.2-sol (medium)",
+                   "evaluator":  "gpt-6.2-astra (high)",
+                   "optimizer":  "gpt-6.2-astra (high)"
+               }
+}

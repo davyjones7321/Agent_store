@@ -1,0 +1,9 @@
+Implemented all three monetary fixes. **Milestone 4 sign-off remains pending.**
+
+- Webhook-first refund recovery now releases the owner reservation and posts the remaining reversal atomically. Retries left zero available and pending credit, one billing adjustment, and exactly 10,000 paise reversed. [Payment worker](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/payments.ts:588) · [Migration 008](/C:/Users/DavyJ/Desktop/agent-store/db/migrations/008_recover_source_refund_shortfalls.sql)
+- Key revocation now freezes account spending when a 250-paise hold has only 249 paise reserved. Healthy releases still succeeded, and a second key could admit work only after reconciliation and unfreeze. [Release handler](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/db.ts:61)
+- Funding replay reconciles discrepancies in either direction. With 102 paise recorded locally, provider totals of 0 and 101 were quarantined, 102 was accepted, and redeliveries left the journal unchanged. [Funding replay](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/payments.ts:225)
+
+`pnpm build` and `pnpm typecheck` exited 0. All 13 focused PostgreSQL tests and the SQL assertions passed with PostgreSQL started directly. `pnpm test` exited 1 because the Python 3.13 environment lacked `pypdf`. The sandbox blocked dependency download and `pg_ctl` startup, and the escalation requests failed before execution. The separate Chromium check disconnected. [Current full test log](/C:/Users/DavyJ/Desktop/agent-store/milestone-4-final/iter-1/check-test.log) · [Focused PostgreSQL log](/C:/Users/DavyJ/Desktop/agent-store/milestone-4-final/iter-1/postgres-money-direct.log) · [Prior reviewed test log](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261217-042153-239bff7b/iter-3/check-test.log)
+
+The completion entry in `DECISIONS.md` remains pending a green root test and Evaluator sign-off. Live Razorpay settlement remains unverified.

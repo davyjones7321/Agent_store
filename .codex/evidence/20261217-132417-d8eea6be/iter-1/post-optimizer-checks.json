@@ -1,0 +1,17 @@
+[
+    {
+        "command":  "pnpm build",
+        "exit_code":  0,
+        "output_tail":  "\n\u003e agent-store-india@0.0.0 build C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run build\n\nScope: 4 of 5 workspace projects\nworkers/invoice build$ node python.mjs --check\napps/web build$ next build --webpack\npackages/shared build$ tsc -p tsconfig.json\nworkers/invoice build: Done\napps/web build: ▲ Next.js 16.2.12 (webpack)\napps/web build:   Creating an optimized production build ...\npackages/shared build: Done\napps/web build: ✓ Compiled successfully in 2.3s\napps/web build:   Running TypeScript ...\napps/web build:   Finished TypeScript in 3.5s ...\napps/web build:   Collecting page data using 7 workers ...\napps/web build:   Generating static pages using 7 workers (0/5) ...\napps/web build:   Generating static pages using 7 workers (1/5) \napps/web build:   Generating static pages using 7 workers (2/5) \napps/web build:   Generating static pages using 7 workers (3/5) \napps/web build: ✓ Generating static pages using 7 workers (5/5) in 516ms\napps/web build:   Finalizing page optimization ...\napps/web build:   Collecting build traces ...\napps/web build: Route (app)\napps/web build: ┌ ○ /\napps/web build: ├ ○ /_not-found\napps/web build: ├ ƒ /auth/[action]\napps/web build: ├ ƒ /checkout\napps/web build: ├ ƒ /gateway/[...path]\napps/web build: └ ○ /owner\napps/web build: ○  (Static)   prerendered as static content\napps/web build: ƒ  (Dynamic)  server-rendered on demand\napps/web build: Done\napps/api build$ tsc -p tsconfig.json\napps/api build: Done"
+    },
+    {
+        "command":  "pnpm test",
+        "exit_code":  0,
+        "output_tail":  "SET\n set_config \n------------\n \n(1 row)\n\n              account_id              |              upload_id               |                              object_version                               \n--------------------------------------+--------------------------------------+---------------------------------------------------------------------------\n d0e1fe49-1754-43bc-ade6-79571f1e8041 | 90b94bb8-0e55-4837-a9e8-65cd33d2cf32 | 305de337-5996-4061-8d8a-5aed061f6772:5f562349-6962-4057-9617-18cc35ad0af3\n(1 row)\n\n coordinator_finish_upload_purge \n---------------------------------\n \n(1 row)\n\n              set_config              \n--------------------------------------\n d0e1fe49-1754-43bc-ade6-79571f1e8041\n(1 row)\n\nSET CONSTRAINTS\n coordinator_prepare_upload_purge \n----------------------------------\n t\n(1 row)\n\nSET CONSTRAINTS\n coordinator_finish_upload_purge \n---------------------------------\n \n(1 row)\n\nRESET\nDO\nROLLBACK\nPostgreSQL v1 terminal outcome compatibility\n[\"accepted\",\"needs_review\",\"unsupported\",\"blocked\",\"no_content\",\"failed\",\"cancelled\",\"timed_out\"]\nwaiting for server to shut down..... done\nserver stopped"
+    },
+    {
+        "command":  "pnpm typecheck",
+        "exit_code":  0,
+        "output_tail":  "\n\u003e agent-store-india@0.0.0 typecheck C:\\Users\\DavyJ\\Desktop\\agent-store\n\u003e pnpm -r --if-present run typecheck\n\nScope: 4 of 5 workspace projects\nworkers/invoice typecheck$ node python.mjs --check\napps/web typecheck$ tsc --noEmit\npackages/shared typecheck$ tsc -p tsconfig.json --noEmit\nworkers/invoice typecheck: Done\napps/web typecheck: Done\npackages/shared typecheck: Done\napps/api typecheck$ tsc -p tsconfig.json --noEmit\napps/api typecheck: Done"
+    }
+]

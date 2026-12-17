@@ -1,0 +1,9 @@
+Implemented the two remaining Milestone 4 recovery fixes. **Windows sign-off is still pending.**
+
+- Worker-first refund recovery now commits the 9,750-paise reversal and releases the owner’s reservation in one transaction. After retries, pending and available credit are both zero, with one billing adjustment and a 250-paise shortfall. The webhook-first case with an unspent purchase still reverses exactly 10,000 paise once. [Refund recovery](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/payments.ts:513)
+- Key revocation now releases healthy holds across the frozen account before DELETE returns. The second key’s existing lease releases its credit and both daily budget reservations. Its stale completion is rejected, and new admissions remain blocked until reconciliation and unfreeze. [Revocation handler](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/owner.ts:164)
+- Funding replay still reconciles provider totals of 0 and 101 paise against 102 paise recorded locally, accepts 102, and leaves the journal unchanged across redeliveries. [Payment regressions](/C:/Users/DavyJ/Desktop/agent-store/milestone-4-coder/iter-3/check-payments.log)
+
+All 16 focused payment tests passed, as did the PostgreSQL SQL assertions and TypeScript workspace checks. The broader API suite passed 31 of 35 tests. All four failures required Python. Root `pnpm build`, `pnpm test`, and `pnpm typecheck` each stopped when the local Python 3.13 executable failed to start. The approval request to use the host interpreter failed before execution. [Current root test log](/C:/Users/DavyJ/Desktop/agent-store/milestone-4-coder/iter-3/check-test.log) · [Previous full reviewed test log](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261217-122659-422a7983/iter-2/check-test.log)
+
+The completion entry in `DECISIONS.md` remains with the Optimizer after green root gates and a passing Evaluator review. Live Razorpay settlement remains unverified.

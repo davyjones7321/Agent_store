@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 
 export type ErrorStatus = 400 | 401 | 402 | 403 | 404 | 409 | 410 | 413 | 415 | 422 | 429 | 503;
@@ -36,6 +36,40 @@ export async function transaction<T>(pool: Pool, accountId: string, work: (db: P
     throw error;
   } finally {
     db.release(discard);
+  }
+}
+
+export function postingFailure(error: unknown) {
+  const code = (error as { code?: string }).code;
+  return code?.startsWith("23") || code === "P0001" || code === "P0002";
+}
+
+export async function releaseBlockedRun(db: PoolClient, account: string, run: string, actor: string,
+  action: "freeze_release_failed" | "key_revoke_release_failed") {
+  await db.query("SAVEPOINT release_blocked_run");
+  try {
+    await db.query("SELECT cancel_authorised_run($1,$2,'spend_blocked')", [account,run]);
+    await db.query("SET CONSTRAINTS ALL IMMEDIATE");
+    await db.query("SET CONSTRAINTS ALL DEFERRED");
+  } catch (error) {
+    if (!postingFailure(error)) throw error;
+    await db.query("ROLLBACK TO SAVEPOINT release_blocked_run");
+    await db.query(`INSERT INTO audit_events (account_id,actor,action,target_id,reason,trace_id)
+      VALUES ($1,$2,$3,$4,'reconciliation_required',$5) ON CONFLICT DO NOTHING`,
+    [account,actor,action,run,randomUUID()]);
+    if (action === "key_revoke_release_failed") {
+      await db.query("SELECT freeze_failed_key_release($1,$2)",[account,run]);
+    }
+  }
+  await db.query("RELEASE SAVEPOINT release_blocked_run");
+}
+
+export async function releaseFrozenAccountRuns(db: PoolClient, account: string, actor: string, excludedKey?: string) {
+  const { rows } = await db.query<{ id: string }>(`SELECT r.id FROM runs r JOIN accounts a ON a.id = r.account_id
+    WHERE r.account_id = $1 AND a.status = 'frozen' AND r.settled_at IS NULL
+      AND ($2::uuid IS NULL OR r.key_id <> $2) ORDER BY r.key_id,r.id`, [account,excludedKey ?? null]);
+  for (const { id } of rows) {
+    await releaseBlockedRun(db,account,id,actor,"freeze_release_failed");
   }
 }
 

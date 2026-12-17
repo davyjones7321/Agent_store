@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "test": "tsc -p tsconfig.json && node --test test/invoice-worker.test.mjs && node ../../db/tests/run-postgres.mjs --api",
+    "test": "tsc -p tsconfig.json && node --test test/invoice-worker.test.mjs test/owner-auth.test.mjs && node ../../db/tests/run-postgres.mjs --api",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

@@ -1,0 +1,9 @@
+**Coder handoff. Milestone 4 sign-off remains pending.**
+
+The working tree already addresses all five findings from the iteration 2 review. Fresh PostgreSQL checks confirmed cumulative refund rounding, spend fencing after a lost dispute, missed-refund detection on replay, one alert for an unmatched refund, and the ten-minute window from the first paid observation. The broader run passed 20 checks and failed two invoice checks because Python was unavailable. [PostgreSQL log](/C:/Users/DavyJ/Desktop/agent-store/milestone-4-signoff/iter-1/postgres-direct.log)
+
+The only change was a Chromium regression test for the playground’s rupee signs and middle dot. The source was already valid UTF‑8. Both browser tests passed against a fresh Next.js production build, with Chromium’s process sandbox disabled for this host. TypeScript checks also passed. [Changed test](/C:/Users/DavyJ/Desktop/agent-store/apps/web/test/checkout.test.mjs) · [Browser log](/C:/Users/DavyJ/Desktop/agent-store/milestone-4-signoff/iter-1/chromium-production.log)
+
+The prior host run recorded exit 0 for `pnpm build`, `pnpm test`, and `pnpm typecheck`. The current sandbox blocked access to pnpm and Python, and the approval service rejected the host rerun. [Full reviewed iteration 2 test log](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261216-172559-8a55d187/iter-2/check-test.log) · [Full iteration 3 host test log](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261216-172559-8a55d187/iter-3/check-test.log) · [Iteration 3 gate results](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261216-172559-8a55d187/iter-3/checks.json)
+
+Live Razorpay settlement remains unverified. The completion entry in `DECISIONS.md` remains with the Optimizer after a passing review.

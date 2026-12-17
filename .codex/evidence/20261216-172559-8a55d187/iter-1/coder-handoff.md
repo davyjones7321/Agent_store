@@ -1,0 +1,8 @@
+Milestone 4 is ready for Evaluator review. Sign-off is pending.
+
+- Fixed payment-triggered freezes so they release open holds in the same transaction. The PostgreSQL regression verified zero charge, full release, and rejection of a stale completion. [Payment worker](/C:/Users/DavyJ/Desktop/agent-store/apps/api/src/payments.ts) · [Integration test](/C:/Users/DavyJ/Desktop/agent-store/apps/api/test/integration.test.mjs)
+- Extended Chromium coverage to verify that both public invoice fixtures display the expected billing outcomes without calling the API. The checkout isolation and return-to-status checks also passed. [Chromium log](/C:/Users/DavyJ/Desktop/agent-store/milestone-4-verification/iter-1/chromium.log)
+
+The API and web builds and typechecks, shared contract tests, targeted payment integration, and clean-database SQL assertions passed. All three root commands exited 1 because this session could not start Python 3.13. A separate PostgreSQL run also hit a Windows `pg_ctl` sandbox error, so I ran the database checks with `postgres.exe` started directly. Automatic approval rejected the requests to run outside the sandbox. [Current full root test log](/C:/Users/DavyJ/Desktop/agent-store/milestone-4-verification/iter-1/check-test.log) · [PostgreSQL assertions](/C:/Users/DavyJ/Desktop/agent-store/milestone-4-verification/iter-1/postgres-assertions.log) · [Prior full reviewed test log](/C:/Users/DavyJ/Desktop/agent-store/.codex/evidence/20261216-121537-c3b3c7a2/iter-1/check-test.log)
+
+The Optimizer owns the [DECISIONS.md](/C:/Users/DavyJ/Desktop/agent-store/DECISIONS.md:149) completion entry after a passing review. Live Razorpay settlement remains unverified.

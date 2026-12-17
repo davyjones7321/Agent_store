@@ -9,11 +9,14 @@ import type { ApiErrorV1, SearchToolsArgsV1 } from "@agent-store/shared";
 import { ApiError, authenticate } from "./db.js";
 import type { Principal } from "./db.js";
 import type { MeteringService, Submission } from "./service.js";
+import { OwnerAccounts, usageCsv } from "./owner.js";
+import type { OwnerIdentity } from "./owner-auth.js";
+import type { Payments } from "./payments.js";
 
 const ajv = createContractAjv();
 const uuid = ajv.compile<string>(restSchemasV1.resourceId);
 const catalogueQuery = ajv.compile<{ q?: string }>(restSchemasV1.catalogueQuery);
-const usageQuery = ajv.compile<{ cursor?: string }>(restSchemasV1.usageQuery);
+const usageQuery = ajv.compile<{ cursor?: string; format?: "csv" | "json" }>(restSchemasV1.usageQuery);
 const searchArgs = ajv.compile<SearchToolsArgsV1 & Record<string, unknown>>(mcpToolsV1.search_tools.inputSchema);
 const balanceArgs = ajv.compile(mcpToolsV1.get_balance.inputSchema);
 const callArgs = ajv.compile<{ op: "status"; run_id: string }>(mcpToolsV1.call_tool.inputSchema);
@@ -126,7 +129,9 @@ function mcp(service: MeteringService, principal: Principal, requestId: string, 
 }
 
 type Variables = { principal: Principal; requestId: string };
-export function createApp(service: MeteringService, options: { origins?: readonly string[]; onError?: (requestId: string) => void } = {}) {
+export function createApp(service: MeteringService, options: {
+  origins?: readonly string[]; onError?: (requestId: string) => void; owner?: OwnerIdentity; payments?: Payments;
+} = {}) {
   const app = new Hono<{ Variables: Variables }>();
   app.use("*", async (c, next) => {
     const requestId = randomUUID();
@@ -143,7 +148,17 @@ export function createApp(service: MeteringService, options: { origins?: readonl
     return c.json(errorBody(fault, c.var.requestId), fault.status);
   });
   app.notFound(c => c.json(errorBody(new ApiError(404, "not_found", "The resource is unavailable."), c.var.requestId), 404));
+  const owner = options.owner && new OwnerAccounts(service,options.owner);
+  owner?.register(app,json,options.payments,() => options.onError?.("order-provider"));
+  const payment = options.payments;
+  if (payment) app.post("/webhooks/razorpay",async c => {
+    const bytes = await readBytes(c.req.raw,128 * 1024);
+    await payment.inbox(bytes,c.req.header("X-Razorpay-Signature"),c.req.header("X-Razorpay-Event-Id"));
+    return c.body(null,204);
+  });
   app.use("/v1/*", async (c, next) => {
+    if (owner && c.req.method === "GET" && !c.req.header("Authorization") &&
+        (c.req.path === "/v1/usage" || /^\/v1\/runs\/[^/]+$/.test(c.req.path))) return next();
     c.set("principal", await authenticate(service.pool, service.secrets.apiKey, c.req.header("Authorization")));
     await next();
   });
@@ -172,12 +187,29 @@ export function createApp(service: MeteringService, options: { origins?: readonl
     }
     return c.json(receipt, 200);
   });
-  app.get("/v1/runs/:runId", async c => c.json(await service.status(c.var.principal, c.req.param("runId"))));
+  app.get("/v1/runs/:runId",async c => {
+    const run = c.req.param("runId");
+    if (owner && !c.req.header("Authorization")) {
+      const { account } = await owner.resolve(c.req.raw);
+      return c.json(await service.ownerStatus(account,run));
+    }
+    return c.json(await service.status(c.var.principal,run));
+  });
   app.get("/v1/balance", async c => c.json(await service.balance(c.var.principal)));
   app.get("/v1/usage", async c => {
     const query = c.req.query();
-    if (!usageQuery(query)) throw new ApiError(400, "invalid_query", "Only a usage cursor is supported.");
-    return c.json(await service.usage(c.var.principal, query.cursor));
+    if (!usageQuery(query)) {
+      throw new ApiError(400, "invalid_query", "Specify an optional usage cursor and json or csv format.");
+    }
+    const csv = query.format === "csv";
+    const page = owner && !c.req.header("Authorization")
+      ? await service.usageForAccount((await owner.resolve(c.req.raw)).account,query.cursor,undefined,!csv)
+      : await service.usageForAccount(c.var.principal.account_id,query.cursor,c.var.principal,!csv);
+    if (!csv) return c.json(page);
+    if (page.next_cursor) c.header("X-Next-Cursor",page.next_cursor);
+    c.header("Content-Type","text/csv; charset=utf-8");
+    c.header("Content-Disposition",'attachment; filename="usage.csv"');
+    return c.body(usageCsv(page));
   });
   app.all("/mcp", async c => {
     const origin = c.req.header("Origin");
