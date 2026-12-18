@@ -33,6 +33,7 @@ COPY db db
 RUN pnpm --filter @agent-store/shared build && pnpm --filter @agent-store/api build
 
 ENV NODE_ENV=production
+ENV HOST=0.0.0.0
 ENV PORT=3001
 ENV TRANSIENT_UPLOAD_DIR=/tmp/agent-store-uploads
 ENV TRANSIENT_UPLOAD_GENERATION=11111111-1111-4111-8111-111111111111

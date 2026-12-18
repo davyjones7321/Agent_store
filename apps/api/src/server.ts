@@ -118,8 +118,9 @@ const coordinator: Coordinator = new Coordinator(coordinatorPool, encryption, up
 }));
 const stopSweeper = coordinator.startSweeper(() => console.error("Hold sweep failed"));
 const stopExecutor = adapter && coordinator.startExecutor(adapter.dispatch, () => console.error("Invoice execution failed"));
-const server = serve({ fetch: app.fetch, hostname: "127.0.0.1", port }, address => {
-  console.info(`API listening on 127.0.0.1:${address.port}`);
+const hostname = process.env.HOST || "127.0.0.1";
+const server = serve({ fetch: app.fetch, hostname, port }, address => {
+  console.info(`API listening on ${hostname}:${address.port}`);
 });
 async function shutdown() {
   try {
