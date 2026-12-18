@@ -1,0 +1,55 @@
+services:
+  - type: web
+    name: agent-store-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: PORT
+        value: "3001"
+      - key: DATABASE_URL
+        sync: false
+      - key: COORDINATOR_DATABASE_URL
+        sync: false
+      - key: PAYMENTS_DATABASE_URL
+        sync: false
+      - key: CONTENT_ENCRYPTION_KEY
+        generateValue: false
+        sync: false
+      - key: API_KEY_HMAC_KEY
+        sync: false
+      - key: REQUEST_HMAC_KEY
+        sync: false
+      - key: OWNER_SESSION_KEY
+        sync: false
+      - key: PAYMENT_BINDING_KEY
+        sync: false
+      - key: OWNER_ORIGIN
+        sync: false
+      - key: MCP_ALLOWED_ORIGINS
+        sync: false
+      - key: OIDC_ISSUER
+        sync: false
+      - key: OIDC_AUTHORIZATION_URL
+        sync: false
+      - key: OIDC_TOKEN_URL
+        sync: false
+      - key: OIDC_JWKS_URL
+        sync: false
+      - key: OIDC_CLIENT_ID
+        sync: false
+      - key: OIDC_CLIENT_SECRET
+        sync: false
+      - key: RAZORPAY_ENVIRONMENT
+        value: test
+      - key: RAZORPAY_MERCHANT_ID
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: PAYMENT_SUPPLIER_STATE
+        value: KA
