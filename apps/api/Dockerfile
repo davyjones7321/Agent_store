@@ -32,14 +32,13 @@ COPY db db
 
 RUN pnpm --filter @agent-store/shared build && pnpm --filter @agent-store/api build
 
-RUN mkdir -p /tmp/agent-store-uploads
 ENV NODE_ENV=production
 ENV PORT=3001
 ENV TRANSIENT_UPLOAD_DIR=/tmp/agent-store-uploads
-ENV TRANSIENT_UPLOAD_GENERATION=v1
+ENV TRANSIENT_UPLOAD_GENERATION=11111111-1111-4111-8111-111111111111
 ENV APPROVED_INVOICE_ADAPTER=/app/apps/api/dist/python-adapter.js
 ENV APPROVED_INVOICE_WORKER_LAUNCHER=python3
 ENV APPROVED_INVOICE_WORKER_ARGS=["-B","/app/workers/invoice/worker.py","--tessdata","/app/tessdata"]
 
 EXPOSE 3001
-CMD ["node", "apps/api/dist/server.js"]
+CMD ["sh", "-c", "mkdir -p \"$TRANSIENT_UPLOAD_DIR\" && chmod 700 \"$TRANSIENT_UPLOAD_DIR\" && exec node apps/api/dist/server.js"]
